@@ -1,0 +1,155 @@
+-- ============================================================
+-- METICURA DATABASE SCHEMA
+-- Run once in Supabase SQL Editor
+-- ============================================================
+
+-- Users (USER 1)
+CREATE TABLE IF NOT EXISTS users (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT,
+    hashed_password TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Chat History (USER 2)
+CREATE TABLE IF NOT EXISTS chat_history (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    user_email TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_history(session_id);
+CREATE INDEX IF NOT EXISTS idx_chat_user ON chat_history(user_email);
+
+-- AI Suggestions (USER 2)
+CREATE TABLE IF NOT EXISTS ai_suggestions (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    suggestion_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    severity TEXT DEFAULT 'info',
+    is_dismissed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- GitHub Events (USER 3)
+CREATE TABLE IF NOT EXISTS github_events (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    action TEXT,
+    repository TEXT,
+    author TEXT,
+    branch TEXT,
+    files_changed JSONB DEFAULT '[]',
+    lines_added INT DEFAULT 0,
+    lines_deleted INT DEFAULT 0,
+    dependencies_changed BOOLEAN DEFAULT FALSE,
+    message TEXT,
+    raw_payload JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_events_type ON github_events(event_type);
+CREATE INDEX IF NOT EXISTS idx_events_repo ON github_events(repository);
+
+-- Risk Log (USER 3)
+CREATE TABLE IF NOT EXISTS risk_log (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    pr_count INT DEFAULT 0,
+    blocked_count INT DEFAULT 0,
+    risk_level TEXT NOT NULL,
+    risk_score INT DEFAULT 0,
+    ml_score FLOAT,
+    reasons JSONB DEFAULT '[]',
+    triggered_by TEXT DEFAULT 'manual',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- PR Risk Scores (USER 3)
+CREATE TABLE IF NOT EXISTS pr_risk_scores (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    pr_number INT NOT NULL,
+    repository TEXT NOT NULL,
+    risk_level TEXT NOT NULL,
+    risk_score INT DEFAULT 0,
+    priority_score FLOAT DEFAULT 0.0,
+    reasons JSONB DEFAULT '[]',
+    files_changed JSONB DEFAULT '[]',
+    author TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_pr_risk ON pr_risk_scores(pr_number, repository);
+
+-- Team Workload (USER 4)
+CREATE TABLE IF NOT EXISTS team_workload (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    member_name TEXT UNIQUE NOT NULL,
+    task_count INT DEFAULT 0,
+    blocked_count INT DEFAULT 0,
+    pr_count INT DEFAULT 0,
+    expertise_score FLOAT DEFAULT 0.0,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Projects (USER 4)
+CREATE TABLE IF NOT EXISTS projects (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    repository_url TEXT,
+    sprint_number INT DEFAULT 1,
+    status TEXT DEFAULT 'active',
+    risk_level TEXT DEFAULT 'LOW',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Tasks (USER 4)
+CREATE TABLE IF NOT EXISTS tasks (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    assignee TEXT,
+    status TEXT DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'review', 'done', 'blocked')),
+    is_blocked BOOLEAN DEFAULT FALSE,
+    priority TEXT DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'critical')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks(assignee);
+
+-- Knowledge Map (USER 4)
+CREATE TABLE IF NOT EXISTS knowledge_map (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    developer TEXT NOT NULL,
+    file_path TEXT NOT NULL,
+    commit_count INT DEFAULT 0,
+    lines_owned INT DEFAULT 0,
+    tech_stack TEXT[] DEFAULT '{}',
+    expertise_score FLOAT DEFAULT 0.0,
+    last_commit_at TIMESTAMPTZ,
+    UNIQUE(developer, file_path)
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_dev ON knowledge_map(developer);
+
+-- Sprint Insights (shared)
+CREATE TABLE IF NOT EXISTS sprint_insights (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    project_id UUID REFERENCES projects(id),
+    sprint_id TEXT,
+    risk_assessment TEXT,
+    bottlenecks JSONB DEFAULT '[]',
+    developer_health JSONB DEFAULT '{}',
+    prediction_meta JSONB DEFAULT '{}',
+    generated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Enable Row Level Security (optional, for production)
+-- ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE chat_history ENABLE ROW LEVEL SECURITY;

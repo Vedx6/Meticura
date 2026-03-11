@@ -1,13 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-import os
 from dotenv import load_dotenv
-from .routers import chat, webhooks, auth
+
+from .core.config import settings
+from .core.websocket_manager import manager
 
 load_dotenv()
 
-app = FastAPI(title="Meticura AI Dashboard API")
+app = FastAPI(title=settings.PROJECT_NAME)
 
 app.add_middleware(
     CORSMiddleware,
@@ -17,21 +18,42 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import chat, webhooks, auth, events, risk, workload
+from .routers import auth, chat, events, risk, webhooks, workload
 
-# Legacy and new prefixes for compatibility
-app.include_router(chat.router, prefix="/api/v1")
+app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
+app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
+app.include_router(events.router, prefix=settings.API_V1_PREFIX)
+app.include_router(risk.router, prefix=settings.API_V1_PREFIX)
+app.include_router(workload.router, prefix=settings.API_V1_PREFIX)
+app.include_router(webhooks.router, prefix=settings.API_V1_PREFIX)
+
+app.include_router(auth.router)
 app.include_router(chat.router)
-
-app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(webhooks.router)
 
-app.include_router(auth.router, prefix="/api/v1")
-app.include_router(auth.router)
+try:
+    from .routers import projects
 
-app.include_router(events.router, prefix="/api/v1")
-app.include_router(risk.router, prefix="/api/v1")
-app.include_router(workload.router, prefix="/api/v1")
+    app.include_router(projects.router, prefix=settings.API_V1_PREFIX)
+except ImportError:
+    pass
+
+try:
+    from .routers import knowledge
+
+    app.include_router(knowledge.router, prefix=settings.API_V1_PREFIX)
+except ImportError:
+    pass
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
 
 @app.get("/")
 async def root():
