@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from ..models.schemas import ChatRequest, ChatResponse
 from ..services.llm_client import LLMClient
+from .auth import get_current_user
 
 router = APIRouter(prefix="/chat", tags=["AI Assistant"])
 llm_client = LLMClient()
@@ -23,7 +24,6 @@ async def chat_with_assistant(request: ChatRequest):
         )
         return ChatResponse(response=response_text)
     except Exception as e:
-<<<<<<< HEAD
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/history/{session_id}")
@@ -53,6 +53,3 @@ async def get_chat_history(
             
     except Exception as e:
         return {"messages": [], "error": str(e)}
-=======
-        raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")
->>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f

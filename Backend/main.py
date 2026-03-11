@@ -3,10 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import os
 from dotenv import load_dotenv
-<<<<<<< HEAD
 from .routers import chat, webhooks, auth
-=======
->>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
 
 load_dotenv()
 
@@ -20,21 +17,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ─── Router Registration ────────────────────────────────────────
-from .routers import chat, events, risk, workload
+from .routers import chat, webhooks, auth, events, risk, workload
 
+# Legacy and new prefixes for compatibility
 app.include_router(chat.router, prefix="/api/v1")
-<<<<<<< HEAD
 app.include_router(chat.router)
+
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(webhooks.router)
+
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(auth.router)
-=======
+
 app.include_router(events.router, prefix="/api/v1")
 app.include_router(risk.router, prefix="/api/v1")
 app.include_router(workload.router, prefix="/api/v1")
->>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
 
 @app.get("/")
 async def root():

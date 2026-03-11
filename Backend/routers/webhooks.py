@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, Header, HTTPException
+from typing import Optional
 import hmac
 import hashlib
 import os

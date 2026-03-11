@@ -1,12 +1,12 @@
-import React from 'react';
-import { TrendingUp } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { TrendingUp, MessageSquare, Send, Loader2, Github, AlertCircle, Users } from 'lucide-react';
 import ChatWidget from '../ChatWidget/ChatWidget';
 import InsightsFeed from '../InsightsFeed/InsightsFeed';
 import RiskBadge from '../RiskBadge/RiskBadge';
 import WorkloadTracker from '../WorkloadTracker/WorkloadTracker';
+import api from '../../services/api';
 
 const Dashboard = () => {
-<<<<<<< HEAD
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -111,8 +111,6 @@ const Dashboard = () => {
     }
   };
 
-=======
->>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       {/* Navbar */}
@@ -211,7 +209,6 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-10">
           {/* Left Column: Workload + Insights Feed */}
           <div className="lg:col-span-2 space-y-8">
-<<<<<<< HEAD
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
                <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
                 <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -262,6 +259,8 @@ const Dashboard = () => {
                 </table>
               </div>
             </div>
+            <WorkloadTracker />
+            <InsightsFeed />
           </div>
 
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[600px]">
@@ -318,14 +317,6 @@ const Dashboard = () => {
               </div>
             </form>
           </div>
-=======
-            <WorkloadTracker />
-            <InsightsFeed />
-          </div>
-
-          {/* Right Column: AI Chat */}
-          <ChatWidget />
->>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
         </div>
       </main>
     </div>
