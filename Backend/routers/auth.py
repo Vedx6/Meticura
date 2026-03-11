@@ -15,6 +15,10 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
+# Expose for cross-module imports (used by chat router)
+SECRET_KEY = settings.JWT_SECRET
+ALGORITHM = settings.JWT_ALGORITHM
+
 USER_REQUIRED_COLUMNS = ["id", "email", "full_name", "hashed_password", "is_active", "created_at"]
 
 

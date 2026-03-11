@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
+import Sidebar from '../Sidebar/Sidebar';
 
 const AppLayout = () => {
   const [showWebhookModal, setShowWebhookModal] = useState(false);
@@ -39,9 +40,12 @@ const AppLayout = () => {
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto p-6">
-        <Outlet />
-      </main>
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 max-w-7xl p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 };

@@ -1,18 +1,13 @@
 import hashlib
 import hmac
 import os
-<<<<<<< HEAD
-import json
-from ..services.database import SupabaseService
-from ..services.knowledge_service import KnowledgeService
-=======
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from ..services.event_service import EventService
+from ..services.knowledge_service import KnowledgeService
 from ..services.risk_engine import compute_risk
->>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
 
 router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
 
@@ -104,8 +99,11 @@ async def github_webhook(
     payload = await request.json()
     event_type = request.headers.get("X-GitHub-Event", "unknown")
 
-<<<<<<< HEAD
-    # Process specific events
+    event_service = EventService()
+    parsed = event_service.parse_event(event_type, payload)
+    await event_service.save_event(parsed)
+
+    # Update knowledge map from webhook events
     try:
         author, files_changed, lines_added = _extract_knowledge_payload(event_type, payload)
         if author and files_changed:
@@ -117,19 +115,6 @@ async def github_webhook(
             )
     except Exception:
         pass
-
-    if event_type == "push":
-        # Example: Trigger AI analysis on code change
-        return {"status": "success", "message": "Push event received and logged"}
-    
-    if event_type == "pull_request":
-        # Example: Analyze PR risk
-        return {"status": "success", "message": "PR event received and logged"}
-=======
-    event_service = EventService()
-    parsed = event_service.parse_event(event_type, payload)
-    await event_service.save_event(parsed)
->>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
 
     try:
         db = _get_db_client()
