@@ -115,6 +115,26 @@ async def join_org(body: JoinOrgRequest, current_user: dict = Depends(get_curren
     return {"org": org, "role": member_check.data[0].get("role", "member"), "message": "Access granted"}
 
 
+class UpdateGitlabGroupRequest(BaseModel):
+    gitlab_org: str
+
+
+@router.patch("/gitlab-group")
+async def update_gitlab_group(body: UpdateGitlabGroupRequest, current_user: dict = Depends(get_current_user)):
+    """Update (or set) the GitLab group namespace for the user's organization. Admin only."""
+    current_user = await _require_admin(current_user)
+    db = get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    org_id = current_user.get("org_id")
+    if not org_id:
+        raise HTTPException(status_code=404, detail="No organization found")
+    result = db.table("organizations").update({"gitlab_org": body.gitlab_org.strip()}).eq("id", org_id).execute()
+    if not result.data:
+        raise HTTPException(status_code=500, detail="Failed to update GitLab group")
+    return {"gitlab_org": body.gitlab_org.strip(), "message": "GitLab group updated"}
+
+
 @router.get("/check-access")
 async def check_access(current_user: dict = Depends(get_current_user)):
     """Check if the current user has org access."""

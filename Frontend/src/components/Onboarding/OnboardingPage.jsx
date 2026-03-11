@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   GitlabIcon as Gitlab,
-  Link,
   Loader2,
   LogIn,
   Plus,
@@ -49,7 +48,10 @@ const OnboardingPage = () => {
   const [joinDenied, setJoinDenied] = useState(false);
   const [joinOrgName, setJoinOrgName] = useState('');
 
-  // add-members state
+  // gitlab group update state (connect-gitlab step)
+  const [gitlabOrgInput, setGitlabOrgInput] = useState('');
+  const [gitlabSaved, setGitlabSaved]       = useState(false);
+
   const [members, setMembers]   = useState([]);
   const [memberForm, setMemberForm] = useState({
     email: '', full_name: '', gitlab_username: '', role: 'member', password: '',
@@ -109,6 +111,22 @@ const OnboardingPage = () => {
         const d = err.response?.data?.detail;
         setError(typeof d === 'string' ? d : 'Failed to join organization');
       }
+    } finally { setLoading(false); }
+  };
+
+  const handleSaveGitlabGroup = async (e) => {
+    e.preventDefault();
+    const val = gitlabOrgInput.trim() || gitlabOrg.trim();
+    if (!val) { setStep('add-members'); return; }
+    clearError(); setLoading(true);
+    try {
+      await api.patch('/api/v1/org/gitlab-group', { gitlab_org: val });
+      if (val !== gitlabOrg) setGitlabOrg(val);
+      setGitlabSaved(true);
+      setTimeout(() => setStep('add-members'), 600);
+    } catch (err) {
+      const d = err.response?.data?.detail;
+      setError(typeof d === 'string' ? d : 'Failed to save GitLab group');
     } finally { setLoading(false); }
   };
 
@@ -308,52 +326,72 @@ const OnboardingPage = () => {
 
           {/* ── STEP: connect-gitlab ── */}
           {step === 'connect-gitlab' && (
-            <div className="space-y-5">
+            <form onSubmit={handleSaveGitlabGroup} className="space-y-5">
               <div>
                 <h2 className="text-xl font-bold text-slate-800 mb-1">Connect GitLab</h2>
                 <p className="text-sm text-slate-500">
-                  Meticura uses the GitLab API to fetch commits, contributors, and pipeline data in real time.
+                  Meticura fetches commits, MRs, and pipeline data directly from the GitLab API — no webhook setup required.
                 </p>
               </div>
 
-              {gitlabOrg ? (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3">
-                  <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-bold text-green-800">GitLab group set: <span className="font-normal">{gitlabOrg}</span></p>
-                    <p className="text-xs text-green-600 mt-0.5">Meticura will sync commits, MRs, and pipeline events automatically.</p>
-                  </div>
+              {/* How it works */}
+              <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
+                <p className="text-xs font-bold text-indigo-700 uppercase tracking-wide">How data is fetched</p>
+                <ul className="space-y-1.5">
+                  {[
+                    'Commits and contributors are pulled from your GitLab group via the API',
+                    'Merge requests, pipelines, and build status are synced on demand',
+                    'Use the "Sync GitLab" button on the Activity page to pull the latest data anytime',
+                  ].map((txt) => (
+                    <li key={txt} className="flex items-start gap-2 text-xs text-indigo-700">
+                      <Check className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-indigo-500" />
+                      {txt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* GitLab group input */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  GitLab Group or Username *
+                  <span className="text-slate-400 font-normal ml-1 text-xs">— the namespace that owns your projects</span>
+                </label>
+                <div className="relative">
+                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={gitlabOrgInput || gitlabOrg}
+                    onChange={(e) => setGitlabOrgInput(e.target.value)}
+                    placeholder="e.g., my-company  or  john-doe"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
                 </div>
-              ) : (
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700">
-                  No GitLab group added yet — you can add one from <strong>Settings</strong> after onboarding.
+                <p className="text-xs text-slate-400 mt-1.5">
+                  Found in your GitLab URL: <span className="font-mono">gitlab.com/<strong>your-group</strong>/project</span>
+                </p>
+              </div>
+
+              {gitlabSaved && (
+                <div className="flex items-center gap-2 text-sm text-green-700 font-medium">
+                  <Check className="w-4 h-4 text-green-600" /> Saved — continuing…
                 </div>
               )}
 
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
-                  <Link className="w-4 h-4 text-indigo-500" /> Webhook Setup (optional but recommended)
-                </div>
-                <p className="text-xs text-slate-500">
-                  In your GitLab group → <em>Settings → Webhooks</em>, add the URL below to receive real-time push &amp; pipeline events.
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 truncate">
-                    {window.location.origin}/api/v1/webhooks/gitlab
-                  </code>
-                  <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/api/v1/webhooks/gitlab`)}
-                    className="px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
-                    Copy
-                  </button>
-                </div>
-                <p className="text-xs text-slate-400">Trigger events: <strong>Push events</strong> &amp; <strong>Pipeline events</strong></p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { setStep('create-org'); clearError(); }}
+                  className="px-4 py-3 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                  Back
+                </button>
+                <button type="submit" disabled={loading}
+                  className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  {loading
+                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : gitlabSaved ? <Check className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                  {(gitlabOrgInput.trim() || gitlabOrg.trim()) ? 'Save & Continue' : 'Skip for now'}
+                </button>
               </div>
-
-              <button onClick={() => setStep('add-members')}
-                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
-                Continue <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+            </form>
           )}
 
           {/* ── STEP: add-members ── */}
