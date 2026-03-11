@@ -63,7 +63,7 @@ const OnboardingPage = () => {
   const clearError = () => setError('');
 
   const lookupGitlab = async (username) => {
-    if (!username || username.length < 2) { setGhPreview(null); return; }
+    if (!username || username.length < 2 || username.includes('@')) { setGhPreview(null); return; }
     setGhLoading(true);
     try {
       const res = await api.get(`/api/v1/org/gitlab/${encodeURIComponent(username)}`);
@@ -436,8 +436,9 @@ const OnboardingPage = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="relative">
                     <Gitlab className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                    <input type="text" placeholder="GitLab Username *" required value={memberForm.gitlab_username}
-                      onChange={(e) => setMemberForm({ ...memberForm, gitlab_username: e.target.value })}
+                    <input type="text" placeholder="e.g., john-doe" required value={memberForm.gitlab_username}
+                      autoComplete="username"
+                      onChange={(e) => setMemberForm({ ...memberForm, gitlab_username: e.target.value.replace(/@.*/, '') })}
                       onBlur={() => lookupGitlab(memberForm.gitlab_username)}
                       className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   </div>

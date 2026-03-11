@@ -51,7 +51,7 @@ const TeamManagement = () => {
   }, [fetchMembers]);
 
   const lookupGitlab = async (username) => {
-    if (!username || username.length < 2) { setGhPreview(null); return; }
+    if (!username || username.length < 2 || username.includes('@')) { setGhPreview(null); return; }
     setGhLoading(true);
     try {
       const res = await api.get(`/api/v1/org/gitlab/${encodeURIComponent(username)}`);
@@ -155,10 +155,12 @@ const TeamManagement = () => {
               className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <div className="relative">
               <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
-              <input type="text" placeholder="GitLab Username *" required value={form.gitlab_username}
-                onChange={(e) => setForm({ ...form, gitlab_username: e.target.value })}
+              <input type="text" placeholder="e.g., john-doe" required value={form.gitlab_username}
+                autoComplete="username"
+                onChange={(e) => setForm({ ...form, gitlab_username: e.target.value.replace(/@.*/, '') })}
                 onBlur={() => lookupGitlab(form.gitlab_username)}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p className="text-[10px] text-slate-400 mt-1 pl-1">GitLab username — found at gitlab.com/<strong>username</strong></p>
             </div>
             <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}
               className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">

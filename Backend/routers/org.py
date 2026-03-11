@@ -214,6 +214,9 @@ async def sync_member_gitlab(member_id: str, current_user: dict = Depends(get_cu
 
 @router.get("/gitlab/{username}")
 async def lookup_gitlab_user(username: str, current_user: dict = Depends(get_current_user)):
+    # Reject email addresses — the GitLab username, not an email, is required
+    if "@" in username:
+        raise HTTPException(status_code=400, detail="Provide a GitLab username, not an email address")
     gl = GitLabService()
     profile = await gl.get_full_profile(username)
     if not profile or not profile.get("avatar_url"):
