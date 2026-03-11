@@ -93,7 +93,7 @@ Response style:
             pass
 
         try:
-            events_result = db.table("github_events").select("id").order("created_at", desc=True).limit(10).execute()
+            events_result = db.table("gitlab_events").select("id").order("created_at", desc=True).limit(10).execute()
             if events_result.data:
                 data["recent_events"] = events_result.data
         except Exception:

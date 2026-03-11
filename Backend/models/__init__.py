@@ -2,7 +2,7 @@ from .schemas import (
     Message,
     ChatRequest,
     ChatResponse,
-    GitHubEvent,
+    GitLabEvent,
     RiskResult,
     WorkloadMember,
     WorkloadUpdate,

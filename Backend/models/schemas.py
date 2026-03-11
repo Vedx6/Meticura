@@ -17,8 +17,8 @@ class ChatResponse(BaseModel):
     usage_stats: Optional[dict] = None
 
 
-# ─── GitHub Events (USER 3 imports these) ────────────────────────
-class GitHubEvent(BaseModel):
+# ─── GitLab Events (USER 3 imports these) ────────────────────────
+class GitLabEvent(BaseModel):
     type: str
     actor: str
     repo: str

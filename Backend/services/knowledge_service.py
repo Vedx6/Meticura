@@ -2,57 +2,11 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import PurePosixPath
 from typing import Dict, List, Optional
-from uuid import uuid4
 
 from .db_manager import get_db
-
-
-_DEMO_KNOWLEDGE: List[Dict] = [
-    {
-        "id": "k1",
-        "developer": "Alice",
-        "file_path": "Backend/main.py",
-        "commit_count": 15,
-        "lines_owned": 1450,
-        "tech_stack": ["Python"],
-        "expertise_score": 0.85,
-        "last_commit_at": datetime.now(timezone.utc).isoformat(),
-    },
-    {
-        "id": "k2",
-        "developer": "Alice",
-        "file_path": "Backend/routers/auth.py",
-        "commit_count": 8,
-        "lines_owned": 800,
-        "tech_stack": ["Python"],
-        "expertise_score": 0.72,
-        "last_commit_at": datetime.now(timezone.utc).isoformat(),
-    },
-    {
-        "id": "k3",
-        "developer": "Bob",
-        "file_path": "Frontend/src/App.jsx",
-        "commit_count": 12,
-        "lines_owned": 1000,
-        "tech_stack": ["React"],
-        "expertise_score": 0.78,
-        "last_commit_at": datetime.now(timezone.utc).isoformat(),
-    },
-    {
-        "id": "k4",
-        "developer": "Charlie",
-        "file_path": "Backend/services/risk_engine.py",
-        "commit_count": 10,
-        "lines_owned": 900,
-        "tech_stack": ["Python"],
-        "expertise_score": 0.68,
-        "last_commit_at": datetime.now(timezone.utc).isoformat(),
-    },
-]
 
 
 def _resolve_db():
@@ -127,19 +81,6 @@ def _detect_tech(file_path: str) -> Optional[str]:
     return mapping.get(suffix)
 
 
-def _filter_demo_entries(developer: Optional[str]) -> List[Dict]:
-    if not developer:
-        return sorted(deepcopy(_DEMO_KNOWLEDGE), key=lambda item: item.get("expertise_score", 0), reverse=True)
-
-    needle = developer.strip().lower()
-    filtered = [
-        deepcopy(item)
-        for item in _DEMO_KNOWLEDGE
-        if needle in (item.get("developer") or "").lower()
-    ]
-    return sorted(filtered, key=lambda item: item.get("expertise_score", 0), reverse=True)
-
-
 def _match_file(file_path: str, changed_files: List[str]) -> bool:
     normalized_path = file_path.replace('\\', '/').lower()
     normalized_name = _normalized_file_name(file_path)
@@ -159,17 +100,16 @@ class KnowledgeService:
 
     async def get_expertise_map(self, developer: Optional[str] = None) -> List[Dict]:
         if not self.db:
-            return _filter_demo_entries(developer)
+            return []
 
         try:
             query = self.db.table("knowledge_map").select("*").order("expertise_score", desc=True)
             if developer:
                 query = query.ilike("developer", f"%{developer}%")
             result = query.limit(200).execute()
-            data = result.data or []
-            return data if data else _filter_demo_entries(developer)
+            return result.data or []
         except Exception:
-            return _filter_demo_entries(developer)
+            return []
 
     async def suggest_reviewers(
         self,
@@ -251,8 +191,6 @@ class KnowledgeService:
         now = datetime.now(timezone.utc).isoformat()
 
         if not self.db:
-            for file_path in files_changed:
-                self._update_demo_entry(author, file_path, per_file_lines, now)
             return
 
         for file_path in files_changed:
@@ -300,33 +238,3 @@ class KnowledgeService:
                     ).execute()
             except Exception:
                 continue
-
-    def _update_demo_entry(self, author: str, file_path: str, lines_added: int, now: str) -> None:
-        for entry in _DEMO_KNOWLEDGE:
-            if entry.get("developer") == author and entry.get("file_path") == file_path:
-                entry["commit_count"] = int(entry.get("commit_count", 0) or 0) + 1
-                entry["lines_owned"] = int(entry.get("lines_owned", 0) or 0) + lines_added
-                tech = _detect_tech(file_path)
-                if tech and tech not in (entry.get("tech_stack") or []):
-                    entry.setdefault("tech_stack", []).append(tech)
-                entry["last_commit_at"] = now
-                entry["expertise_score"] = _expertise_score(
-                    entry["commit_count"],
-                    entry["lines_owned"],
-                    now,
-                )
-                return
-
-        tech = _detect_tech(file_path)
-        _DEMO_KNOWLEDGE.append(
-            {
-                "id": uuid4().hex,
-                "developer": author,
-                "file_path": file_path,
-                "commit_count": 1,
-                "lines_owned": lines_added,
-                "tech_stack": [tech] if tech else [],
-                "expertise_score": _expertise_score(1, lines_added, now),
-                "last_commit_at": now,
-            }
-        )

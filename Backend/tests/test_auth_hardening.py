@@ -83,6 +83,10 @@ def test_auth_endpoints_return_503_on_missing_users_table(monkeypatch):
     # Simulate missing users table migration.
     monkeypatch.setattr("Backend.routers.auth.get_db", lambda: _BrokenDB())
 
+    # Clear the table-column cache so the broken DB is actually probed.
+    from Backend.services.db_manager import _table_ok_cache
+    _table_ok_cache.clear()
+
     register_response = client.post(
         "/api/v1/auth/register",
         json={

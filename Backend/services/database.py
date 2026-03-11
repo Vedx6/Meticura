@@ -29,7 +29,7 @@ class SupabaseService:
         return self.client
 
     async def get_sprint_data(self, project_id: str):
-        # Implementation for Task 6 and 7 (GitHub integration)
+        # Implementation for Task 6 and 7 (GitLab integration)
         pass
 
     async def save_insight(self, insight_data: dict):

@@ -4,7 +4,7 @@ import api from '../../services/api';
 import EventDetailModal from './EventDetailModal';
 
 /**
- * InsightsFeed — Displays live GitHub events feed.
+ * InsightsFeed — Displays live GitLab events feed.
  * Owned by USER 3. This is the initial working version; USER 3 will enhance.
  */
 const EVENT_ICONS = {
@@ -75,7 +75,7 @@ const InsightsFeed = () => {
         {!loading && events.length === 0 && (
           <div className="p-6 text-center text-sm text-slate-400">
             <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            No events yet. Connect a GitHub webhook to see live activity.
+            No events yet. Connect a GitLab webhook to see live activity.
           </div>
         )}
 

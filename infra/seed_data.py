@@ -33,7 +33,7 @@ def seed():
     project = {
         "name": "Meticura Platform",
         "description": "AI-Driven Project Intelligence Platform",
-        "repository_url": "https://github.com/meticura/platform",
+        "repository_url": "https://gitlab.com/meticura/platform",
         "sprint_number": 1,
         "status": "active",
         "risk_level": "LOW",

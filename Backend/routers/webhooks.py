@@ -33,9 +33,9 @@ def _get_webhook_secret() -> str:
     try:
         from ..core.config import settings  # type: ignore
 
-        return getattr(settings, "GITHUB_WEBHOOK_SECRET", "") or ""
+        return getattr(settings, "GITLAB_WEBHOOK_SECRET", "") or ""
     except Exception:
-        return os.getenv("GITHUB_WEBHOOK_SECRET", "")
+        return os.getenv("GITLAB_WEBHOOK_SECRET", "")
 
 
 
@@ -83,21 +83,31 @@ async def get_webhook_events(
     return {"events": events}
 
 
-@router.post("/github")
-async def github_webhook(
+@router.post("/gitlab")
+async def gitlab_webhook(
     request: Request,
-    x_hub_signature_256: Optional[str] = Header(default=None),
+    x_gitlab_token: Optional[str] = Header(default=None),
 ):
     payload_body = await request.body()
 
     secret = _get_webhook_secret()
-    if secret and x_hub_signature_256:
-        expected_sig = "sha256=" + hmac.new(secret.encode(), payload_body, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected_sig, x_hub_signature_256):
-            raise HTTPException(status_code=401, detail="Invalid signature")
+    if secret and x_gitlab_token:
+        if x_gitlab_token != secret:
+            raise HTTPException(status_code=401, detail="Invalid token")
 
     payload = await request.json()
-    event_type = request.headers.get("X-GitHub-Event", "unknown")
+    # GitLab sends event type via X-Gitlab-Event header
+    event_header = request.headers.get("X-Gitlab-Event", "unknown")
+    # Map GitLab event names to our internal types
+    event_type_map = {
+        "Push Hook": "push",
+        "Merge Request Hook": "pull_request",
+        "Tag Push Hook": "push",
+        "Issue Hook": "issue",
+        "Note Hook": "comment",
+        "Pipeline Hook": "pipeline",
+    }
+    event_type = event_type_map.get(event_header, event_header)
 
     event_service = EventService()
     parsed = event_service.parse_event(event_type, payload)

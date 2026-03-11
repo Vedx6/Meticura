@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS chat_history (
     content TEXT
 );
 
-CREATE TABLE IF NOT EXISTS github_events (
+CREATE TABLE IF NOT EXISTS gitlab_events (
     id BIGSERIAL PRIMARY KEY,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     event_type TEXT,

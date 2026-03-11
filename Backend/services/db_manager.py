@@ -12,6 +12,7 @@ load_dotenv()
 
 _supabase_client: Optional[Client] = None
 _warning_cache: set[str] = set()
+_table_ok_cache: set[str] = set()
 
 
 def _warn_once(message: str) -> None:
@@ -44,9 +45,13 @@ def get_db() -> Optional[Client]:
 
 def has_table_columns(db: Client, table: str, required_columns: list[str]) -> bool:
     """Validate table/column availability to make DB operations migration-safe."""
+    cache_key = f"{table}:{','.join(required_columns)}"
+    if cache_key in _table_ok_cache:
+        return True
     try:
         select_columns = ", ".join(required_columns)
         db.table(table).select(select_columns).limit(1).execute()
+        _table_ok_cache.add(cache_key)
         return True
     except Exception as e:
         _warn_once(f"Warning: Missing or incompatible schema for '{table}': {e}")

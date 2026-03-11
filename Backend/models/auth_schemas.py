@@ -52,5 +52,10 @@ class UserResponse(BaseModel):
     id: str
     email: str
     full_name: Optional[str] = None
+    role: str = "member"
+    org_id: Optional[str] = None
+    gitlab_username: Optional[str] = None
+    avatar_url: Optional[str] = None
     is_active: bool = True
+    needs_onboarding: bool = False
     created_at: Optional[datetime] = None

@@ -18,7 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import auth, chat, events, knowledge, projects, risk, webhooks, workload
+from .routers import auth, chat, events, knowledge, org, projects, risk, webhooks, workload
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
@@ -28,6 +28,7 @@ app.include_router(workload.router, prefix=settings.API_V1_PREFIX)
 app.include_router(webhooks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(projects.router, prefix=settings.API_V1_PREFIX)
 app.include_router(knowledge.router, prefix=settings.API_V1_PREFIX)
+app.include_router(org.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.websocket("/ws")

@@ -37,8 +37,8 @@ CREATE TABLE IF NOT EXISTS ai_suggestions (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- GitHub Events (USER 3)
-CREATE TABLE IF NOT EXISTS github_events (
+-- GitLab Events (USER 3)
+CREATE TABLE IF NOT EXISTS gitlab_events (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     event_type TEXT NOT NULL,
     action TEXT,
@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS github_events (
     raw_payload JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS idx_events_type ON github_events(event_type);
-CREATE INDEX IF NOT EXISTS idx_events_repo ON github_events(repository);
+CREATE INDEX IF NOT EXISTS idx_events_type ON gitlab_events(event_type);
+CREATE INDEX IF NOT EXISTS idx_events_repo ON gitlab_events(repository);
 
 -- Risk Log (USER 3)
 CREATE TABLE IF NOT EXISTS risk_log (
@@ -149,6 +149,59 @@ CREATE TABLE IF NOT EXISTS sprint_insights (
     prediction_meta JSONB DEFAULT '{}',
     generated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- ============================================================
+-- ORGANIZATION & TEAM MANAGEMENT
+-- ============================================================
+
+-- Organizations
+CREATE TABLE IF NOT EXISTS organizations (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    gitlab_org TEXT,
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_org_slug ON organizations(slug);
+
+-- Add org-related columns to users (safe for existing rows)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'member' CHECK (role IN ('admin', 'manager', 'member'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS gitlab_username TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS gitlab_data JSONB DEFAULT '{}';
+
+-- Add org_id to projects
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id);
+
+-- AI Insights (generated per-org)
+CREATE TABLE IF NOT EXISTS ai_insights (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    org_id UUID REFERENCES organizations(id),
+    insight_type TEXT NOT NULL CHECK (insight_type IN ('risk', 'workload', 'performance', 'dependency', 'recommendation')),
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    details JSONB DEFAULT '{}',
+    severity TEXT DEFAULT 'info' CHECK (severity IN ('info', 'warning', 'critical')),
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_insights_org ON ai_insights(org_id);
+CREATE INDEX IF NOT EXISTS idx_insights_type ON ai_insights(insight_type);
+
+-- Task assignment history (for reassignment tracking)
+CREATE TABLE IF NOT EXISTS task_assignments (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
+    previous_assignee TEXT,
+    new_assignee TEXT NOT NULL,
+    reason TEXT,
+    assigned_by TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_assignments_task ON task_assignments(task_id);
 
 -- Enable Row Level Security (optional, for production)
 -- ALTER TABLE users ENABLE ROW LEVEL SECURITY;
