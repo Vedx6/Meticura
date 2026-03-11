@@ -1,4 +1,6 @@
 import os
+from typing import Optional
+
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
@@ -32,3 +34,9 @@ class SupabaseService:
 
     async def save_insight(self, insight_data: dict):
         return self.get_client().table("sprint_insights").insert(insight_data).execute()
+
+
+def get_db() -> Optional[Client]:
+    """Return a Supabase client when configured, else None."""
+    service = SupabaseService()
+    return service.client
