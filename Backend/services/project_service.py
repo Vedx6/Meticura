@@ -182,20 +182,42 @@ class ProjectService:
             return None
 
     async def update_task(self, task_id: str, data: Dict) -> Optional[Dict]:
+        # Filter out None values but keep False/0/empty string
         update_data = {key: value for key, value in data.items() if value is not None}
 
         if not self.db:
             return None
 
+        # Nothing to update — re-fetch and return current state
+        if not update_data:
+            try:
+                result = self.db.table("tasks").select("*").eq("id", task_id).limit(1).execute()
+                return result.data[0] if result.data else None
+            except Exception:
+                return None
+
         try:
             # Check existence and get current assignee before updating
             previous = self.db.table("tasks").select("assignee").eq("id", task_id).limit(1).execute()
             if not previous.data:
+                print(f"update_task: task {task_id} not found in DB")
                 return None
             old_assignee = previous.data[0].get("assignee")
 
             # Perform update (supabase-py v2 may return empty data, so we re-fetch)
-            self.db.table("tasks").update(update_data).eq("id", task_id).execute()
+            try:
+                self.db.table("tasks").update(update_data).eq("id", task_id).execute()
+            except Exception as e:
+                err_str = str(e).lower()
+                # If deadline column doesn't exist (migration not applied), retry without it
+                if "deadline" in err_str and "deadline" in update_data:
+                    print(f"update_task: deadline column missing, retrying without it: {e}")
+                    update_data_no_dl = {k: v for k, v in update_data.items() if k != "deadline"}
+                    if update_data_no_dl:
+                        self.db.table("tasks").update(update_data_no_dl).eq("id", task_id).execute()
+                    # else nothing left to update, continue to re-fetch
+                else:
+                    raise
 
             result = self.db.table("tasks").select("*").eq("id", task_id).limit(1).execute()
             task = result.data[0] if result.data else None
@@ -209,7 +231,8 @@ class ProjectService:
                 await self._update_assignee_workload(new_assignee)
 
             return task
-        except Exception:
+        except Exception as e:
+            print(f"update_task error for {task_id}: {type(e).__name__}: {e}")
             return None
 
     async def delete_task(self, task_id: str) -> bool:

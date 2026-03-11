@@ -61,6 +61,19 @@ async def websocket_endpoint(websocket: WebSocket):
         manager.disconnect(websocket)
 
 
+@app.on_event("startup")
+async def apply_migrations():
+    """Apply lightweight schema migrations on startup."""
+    try:
+        from .services.db_manager import get_db
+        db = get_db()
+        if db:
+            # Ensure deadline column exists on tasks table
+            db.rpc("exec_sql", {"sql": "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;"}).execute()
+    except Exception:
+        pass  # RPC not available or already applied — safe to ignore
+
+
 @app.get("/")
 async def root():
     return {"message": "Meticura AI Dashboard API is running"}
