@@ -8,9 +8,17 @@ class SupabaseService:
     def __init__(self):
         self.url = os.getenv("SUPABASE_URL")
         self.key = os.getenv("SUPABASE_KEY")
-        if self.url and self.key:
-            self.client: Client = create_client(self.url, self.key)
+        if self.url and self.key and self.url.startswith("http"):
+            try:
+                self.client: Client = create_client(self.url, self.key)
+            except Exception as e:
+                print(f"Supabase initialization error: {e}")
+                self.client = None
         else:
+            if not self.url or not self.key:
+                print("Warning: Supabase credentials not found in .env")
+            elif not self.url.startswith("http"):
+                print(f"Warning: Invalid Supabase URL: {self.url}")
             self.client = None
 
     def get_client(self) -> Client:
