@@ -16,6 +16,10 @@ import TeamPlanner from './components/TeamPlanner/TeamPlanner';
 import DocumentsView from './components/Documents/DocumentsView';
 import TeamManagement from './components/TeamManagement/TeamManagement';
 import AIInsights from './components/AIInsights/AIInsights';
+import SummaryReport from './components/SummaryReport/SummaryReport';
+import AnalyticsDashboard from './components/Analytics/AnalyticsDashboard';
+import GitHubConnect from './components/GitHubConnect/GitHubConnect';
+import ThreatModeling from './components/ThreatModeling/ThreatModeling';
 
 function App() {
   return (
@@ -54,6 +58,10 @@ function App() {
             <Route path="docs" element={<DocumentsView />} />
             <Route path="team" element={<TeamManagement />} />
             <Route path="insights" element={<AIInsights />} />
+            <Route path="reports" element={<SummaryReport />} />
+            <Route path="analytics" element={<AnalyticsDashboard />} />
+            <Route path="github" element={<GitHubConnect />} />
+            <Route path="threats" element={<ThreatModeling />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

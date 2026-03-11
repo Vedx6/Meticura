@@ -13,6 +13,10 @@ import {
   Activity,
   Users,
   Sparkles,
+  FileBarChart,
+  BarChart3,
+  Github,
+  Shield,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -26,6 +30,10 @@ const NAV_ITEMS = [
   { to: '/knowledge', label: 'Knowledge Map', icon: Brain },
   { to: '/team', label: 'Team', icon: Users },
   { to: '/insights', label: 'AI Insights', icon: Sparkles },
+  { to: '/reports', label: 'Summary Report', icon: FileBarChart },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/github', label: 'GitHub', icon: Github },
+  { to: '/threats', label: 'Threat Modeling', icon: Shield },
 ];
 
 const RISK_ICONS = {
