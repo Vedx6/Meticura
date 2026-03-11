@@ -21,7 +21,7 @@ router = APIRouter(prefix="/projects", tags=["Projects"])
 
 def _to_model_dict(model, exclude_none: bool = False) -> dict:
     if hasattr(model, "model_dump"):
-        return model.model_dump(exclude_none=exclude_none)
+        return model.model_dump(mode="json", exclude_none=exclude_none)
     return model.dict(exclude_none=exclude_none)
 
 
