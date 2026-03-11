@@ -10,7 +10,8 @@ import httpx
 
 from ..core.config import settings
 
-GITLAB_API = "https://gitlab.com/api/v4"
+# Supports self-hosted GitLab via GITLAB_URL env var
+GITLAB_API = f"{settings.GITLAB_URL.rstrip('/')}/api/v4"
 _TIMEOUT = 15.0
 
 

@@ -29,6 +29,8 @@ class Settings:
     GITLAB_WEBHOOK_SECRET: str = os.getenv("GITLAB_WEBHOOK_SECRET", "")
     GITLAB_TOKEN: str = os.getenv("GITLAB_TOKEN", "")
     GITLAB_ORG: str = os.getenv("GITLAB_ORG", "")
+    # Custom self-hosted GitLab URL (default: public gitlab.com)
+    GITLAB_URL: str = os.getenv("GITLAB_URL", "https://gitlab.com")
 
 
 settings = Settings()

@@ -300,7 +300,11 @@ async def get_assignment_history(task_id: str, current_user: dict = Depends(get_
 async def get_insights(current_user: dict = Depends(get_current_user)):
     org_id = await _get_user_org_id(current_user["email"])
     service = InsightsService()
-    return await service.get_insights(org_id)
+    insights = await service.get_insights(org_id)
+    # Auto-generate on first visit when the table is empty
+    if not insights:
+        insights = await service.generate_insights(org_id)
+    return insights
 
 
 @router.post("/insights/generate", response_model=List[InsightResponse])

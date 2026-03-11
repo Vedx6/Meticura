@@ -15,24 +15,37 @@ const KnowledgeMap = () => {
   const [tab, setTab] = useState('expertise'); // 'expertise' or 'gitlab'
   const [gitlabStats, setGitlabStats] = useState(null);
   const [gitlabLoading, setGitlabLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  const fetchKnowledge = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get('/api/v1/knowledge/', {
+        params: filterDev ? { developer: filterDev } : {},
+      });
+      setEntries(response.data || []);
+    } catch {
+      setEntries([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchKnowledge = async () => {
-      setLoading(true);
-      try {
-        const response = await api.get('/api/v1/knowledge/', {
-          params: filterDev ? { developer: filterDev } : {},
-        });
-        setEntries(response.data || []);
-      } catch {
-        setEntries([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchKnowledge();
   }, [filterDev]);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await api.post('/api/v1/knowledge/sync');
+      await fetchKnowledge();
+    } catch {
+      // ignore
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     if (tab === 'gitlab' && !gitlabStats) {
@@ -101,8 +114,16 @@ const KnowledgeMap = () => {
       {tab === 'expertise' ? (
         <>
           {Object.keys(grouped).length === 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-sm text-slate-500 text-center">
-              No expertise entries available.
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center space-y-3">
+              <p className="text-sm text-slate-500">No expertise entries yet.</p>
+              <button
+                onClick={handleSync}
+                disabled={syncing}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+              >
+                {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                {syncing ? 'Syncing from GitLab…' : 'Sync from GitLab'}
+              </button>
             </div>
           )}
 

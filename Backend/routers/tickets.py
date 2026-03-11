@@ -71,8 +71,20 @@ async def create_ticket(body: TicketCreate, current_user: dict = Depends(get_cur
         "submitted_by": current_user["email"],
     }).execute()
 
+    # supabase-py v2 may return empty data on insert — re-fetch if needed
     if not result.data:
-        raise HTTPException(status_code=500, detail="Failed to create ticket")
+        verify = (
+            db.table("tickets")
+            .select("*")
+            .eq("submitted_by", current_user["email"])
+            .eq("org_id", org_id)
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        if not verify.data:
+            raise HTTPException(status_code=500, detail="Failed to create ticket")
+        return verify.data[0]
     return result.data[0]
 
 

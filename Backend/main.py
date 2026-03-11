@@ -73,6 +73,28 @@ async def apply_migrations():
     except Exception:
         pass  # RPC not available or already applied — safe to ignore
 
+    try:
+        from .services.db_manager import get_db
+        db = get_db()
+        if db:
+            db.rpc("exec_sql", {"sql": """
+                CREATE TABLE IF NOT EXISTS tickets (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    org_id UUID REFERENCES organizations(id),
+                    title TEXT NOT NULL,
+                    description TEXT,
+                    category TEXT DEFAULT 'complaint',
+                    priority TEXT DEFAULT 'medium',
+                    status TEXT DEFAULT 'open',
+                    submitted_by TEXT NOT NULL,
+                    assigned_to TEXT,
+                    created_at TIMESTAMPTZ DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ DEFAULT NOW()
+                );
+            """}).execute()
+    except Exception:
+        pass
+
 
 @app.get("/")
 async def root():

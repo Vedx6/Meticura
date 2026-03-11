@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 
 from ..routers.auth import get_current_user
+from ..core.config import settings
 from ..services.db_manager import get_db, get_user_org_id
 from ..services.gitlab_integration import GitLabIntegration
 from ..services.llm_client import LLMClient
@@ -138,9 +139,30 @@ async def get_summary_report(current_user: dict = Depends(get_current_user)):
             pass
     report["projects"] = project_section
 
-    # 4. Recent activity count
+    # 4. Recent activity — try live GitLab first, fall back to cached DB events
     activity_section: Dict[str, Any] = {"total_events": 0, "recent_events": []}
-    if db:
+    gitlab_org_for_activity = org_info.get("gitlab_org") or settings.GITLAB_ORG or None
+    if gitlab_org_for_activity:
+        try:
+            gl_act = GitLabIntegration()
+            projects = await gl_act.get_org_projects(gitlab_org_for_activity, limit=3)
+            live_events: List[Dict] = []
+            for proj in projects[:3]:
+                evts = await gl_act.get_project_events(proj["id"], limit=5)
+                for ev in evts:
+                    live_events.append({
+                        "event_type": ev.get("action", "event"),
+                        "repository": proj.get("name", ""),
+                        "created_at": ev.get("created_at", ""),
+                        "actor": ev.get("author", ""),
+                    })
+            if live_events:
+                activity_section["total_events"] = len(live_events)
+                activity_section["recent_events"] = live_events[:5]
+        except Exception:
+            pass
+    # Supplement with DB cache if live fetch got nothing
+    if not activity_section["recent_events"] and db:
         try:
             events = db.table("gitlab_events").select("id, event_type, repository, created_at").order("created_at", desc=True).limit(20).execute()
             if events.data:
@@ -186,7 +208,8 @@ async def get_summary_report(current_user: dict = Depends(get_current_user)):
     gitlab_section: Dict[str, Any] = {"connected_members": 0, "org_connected": False}
     gitlab_usernames = [m["gitlab_username"] for m in members if m.get("gitlab_username")]
     gitlab_section["connected_members"] = len(gitlab_usernames)
-    gitlab_section["org_connected"] = bool(org_info.get("gitlab_org"))
+    # org_connected is true if the org has gitlab_org in DB OR GITLAB_ORG env is set
+    gitlab_section["org_connected"] = bool(org_info.get("gitlab_org") or settings.GITLAB_ORG)
     if gitlab_usernames:
         try:
             gl = GitLabIntegration()
