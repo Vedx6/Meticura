@@ -280,3 +280,14 @@ CREATE TABLE IF NOT EXISTS tickets (
 CREATE INDEX IF NOT EXISTS idx_tickets_org ON tickets(org_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(org_id, status);
 CREATE INDEX IF NOT EXISTS idx_tickets_submitter ON tickets(submitted_by);
+
+-- Team Chat (org-scoped real-time messaging)
+CREATE TABLE IF NOT EXISTS team_chat_messages (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    org_id UUID REFERENCES organizations(id) ON DELETE CASCADE NOT NULL,
+    user_email TEXT NOT NULL,
+    full_name TEXT,
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_team_chat_org ON team_chat_messages(org_id, created_at DESC);

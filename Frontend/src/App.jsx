@@ -22,6 +22,7 @@ import GitHubConnect from './components/GitHubConnect/GitHubConnect';
 import ThreatModeling from './components/ThreatModeling/ThreatModeling';
 import CICDDashboard from './components/CICDForecasting/CICDDashboard';
 import TicketsView from './components/Tickets/TicketsView';
+import TeamChat from './components/TeamChat/TeamChat';
 
 function App() {
   return (
@@ -66,6 +67,7 @@ function App() {
             <Route path="threats" element={<ThreatModeling />} />
             <Route path="cicd" element={<CICDDashboard />} />
             <Route path="tickets" element={<TicketsView />} />
+            <Route path="team-chat" element={<TeamChat />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

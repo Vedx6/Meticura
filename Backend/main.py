@@ -18,7 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import auth, chat, cicd, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, tickets, webhooks, workload, analytics, github_connect, threats, gitlab_sync
+from .routers import auth, chat, cicd, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, team_chat, tickets, webhooks, workload, analytics, github_connect, threats, gitlab_sync
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
@@ -38,6 +38,7 @@ app.include_router(analytics.router, prefix=settings.API_V1_PREFIX)
 app.include_router(github_connect.router, prefix=settings.API_V1_PREFIX)
 app.include_router(threats.router, prefix=settings.API_V1_PREFIX)
 app.include_router(gitlab_sync.router, prefix=settings.API_V1_PREFIX)
+app.include_router(team_chat.router, prefix=settings.API_V1_PREFIX)
 
 # Optional routers (may not exist yet)
 for mod_name in ("notifications", "documents", "activity"):

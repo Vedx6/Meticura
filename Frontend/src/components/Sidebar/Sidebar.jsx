@@ -19,6 +19,7 @@ import {
   Shield,
   Workflow,
   Ticket,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { to: '/threats', label: 'Threat Modeling', icon: Shield },
   { to: '/cicd', label: 'CI/CD Forecast', icon: Workflow },
   { to: '/tickets', label: 'Tickets', icon: Ticket },
+  { to: '/team-chat', label: 'Team Chat', icon: MessageSquare },
 ];
 
 const RISK_ICONS = {
