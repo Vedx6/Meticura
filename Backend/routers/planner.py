@@ -50,12 +50,15 @@ async def get_members_tasks(current_user: dict = Depends(get_current_user)):
         except Exception:
             pass
 
-    # Also collect members from users table for name enrichment
+    # Also collect members from users table for name enrichment AND to ensure
+    # all org members appear in the grid (even if they have no workload entry)
+    org_users: List[dict] = []
     user_map: dict = {}
     if db and org_id:
         try:
-            ures = db.table("users").select("email, full_name").eq("org_id", org_id).execute()
-            for u in (ures.data or []):
+            ures = db.table("users").select("email, full_name, gitlab_username").eq("org_id", org_id).execute()
+            org_users = ures.data or []
+            for u in org_users:
                 if u.get("email"):
                     user_map[u["email"].lower()] = u.get("full_name") or u["email"]
         except Exception:
@@ -107,6 +110,29 @@ async def get_members_tasks(current_user: dict = Depends(get_current_user)):
                 "pr_count": 0,
                 "tasks": tasks,
             })
+            known.add(assignee)
+
+    # Include org users (from users table) who have no workload entry and no tasks
+    # These are the members that show up in GitLab Assignments but not the grid
+    for u in org_users:
+        email = (u.get("email") or "").strip()
+        full_name = u.get("full_name") or email
+        if not email:
+            continue
+        # Match by email or by full_name against known member_names
+        if email not in known and full_name not in known:
+            members_out.append({
+                "member_name": email,
+                "display_name": full_name,
+                "task_count": 0,
+                "blocked_count": 0,
+                "pr_count": 0,
+                "tasks": [],
+            })
+            known.add(email)
+
+    # Sort alphabetically by display name
+    members_out.sort(key=lambda m: m["display_name"].lower())
 
     return {"members": members_out}
 
