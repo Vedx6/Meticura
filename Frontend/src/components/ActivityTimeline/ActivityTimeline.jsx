@@ -1,0 +1,133 @@
+import React, { useEffect, useState } from 'react';
+import {
+  GitCommit, GitPullRequest, ShieldAlert, ShieldCheck,
+  CheckSquare, FileText, UserPlus, Filter,
+} from 'lucide-react';
+import api from '../../services/api';
+
+const TYPE_CONFIG = {
+  event: { icon: GitCommit, color: 'bg-slate-500', label: 'Event' },
+  risk: { icon: ShieldAlert, color: 'bg-red-500', label: 'Risk' },
+  task: { icon: CheckSquare, color: 'bg-blue-500', label: 'Task' },
+  pr: { icon: GitPullRequest, color: 'bg-purple-500', label: 'PR' },
+  doc: { icon: FileText, color: 'bg-indigo-500', label: 'Document' },
+  member: { icon: UserPlus, color: 'bg-green-500', label: 'Team' },
+};
+
+const FILTER_OPTIONS = ['all', 'event', 'risk', 'task', 'pr', 'doc', 'member'];
+
+const ActivityTimeline = () => {
+  const [activities, setActivities] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchActivities();
+    const iv = setInterval(fetchActivities, 15000);
+    return () => clearInterval(iv);
+  }, [filter]);
+
+  const fetchActivities = async () => {
+    try {
+      const params = {};
+      if (filter !== 'all') params.activity_type = filter;
+      const res = await api.get('/api/v1/activity/', { params });
+      setActivities(res.data.activities || []);
+    } catch {
+      /* keep existing */
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const timeAgo = (iso) => {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
+
+  const groupByDate = (items) => {
+    const groups = {};
+    items.forEach(item => {
+      const d = new Date(item.timestamp).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+      if (!groups[d]) groups[d] = [];
+      groups[d].push(item);
+    });
+    return groups;
+  };
+
+  const grouped = groupByDate(activities);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800">Activity</h2>
+          <p className="text-sm text-slate-500 mt-0.5">Everything happening across your workspace</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="w-4 h-4 text-slate-400" />
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white"
+          >
+            {FILTER_OPTIONS.map(f => (
+              <option key={f} value={f}>{f === 'all' ? 'All Activity' : TYPE_CONFIG[f]?.label || f}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-20 text-slate-400">Loading...</div>
+      ) : activities.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+          <GitCommit className="w-10 h-10 mb-3" />
+          <p className="text-sm">No activity yet</p>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {Object.entries(grouped).map(([date, items]) => (
+            <div key={date}>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 px-1">{date}</h3>
+              <div className="relative pl-8">
+                <div className="absolute left-3 top-0 bottom-0 w-px bg-slate-200" />
+                <div className="space-y-4">
+                  {items.map((item) => {
+                    const cfg = TYPE_CONFIG[item.type] || TYPE_CONFIG.event;
+                    const Icon = cfg.icon;
+                    return (
+                      <div key={item.id} className="relative flex items-start gap-4 group">
+                        <div className={`absolute -left-5 w-6 h-6 rounded-full ${cfg.color} flex items-center justify-center ring-4 ring-white`}>
+                          <Icon className="w-3 h-3 text-white" />
+                        </div>
+                        <div className="flex-1 bg-white rounded-lg border border-slate-200 p-3 hover:shadow-sm transition-shadow">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-medium text-slate-800">{item.title}</p>
+                            <span className="text-[10px] text-slate-400 whitespace-nowrap ml-3">{timeAgo(item.timestamp)}</span>
+                          </div>
+                          {item.description && <p className="text-xs text-slate-500 mt-1">{item.description}</p>}
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{cfg.label}</span>
+                            {item.actor && <span className="text-[10px] text-slate-400">by {item.actor}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ActivityTimeline;

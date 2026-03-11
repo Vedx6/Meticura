@@ -3,16 +3,24 @@ import { NavLink } from 'react-router-dom';
 import {
   AlertCircle,
   Brain,
+  Calendar,
+  FileText,
   FolderOpen,
+  Kanban,
   LayoutDashboard,
   ShieldAlert,
   ShieldCheck,
+  Activity,
 } from 'lucide-react';
 import api from '../../services/api';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/projects', label: 'Projects', icon: FolderOpen },
+  { to: '/board', label: 'Board', icon: Kanban },
+  { to: '/planner', label: 'Team Planner', icon: Calendar },
+  { to: '/activity', label: 'Activity', icon: Activity },
+  { to: '/docs', label: 'Documents', icon: FileText },
   { to: '/knowledge', label: 'Knowledge Map', icon: Brain },
 ];
 

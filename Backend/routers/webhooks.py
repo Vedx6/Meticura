@@ -1,33 +1,25 @@
 import hashlib
 import hmac
 import os
-<<<<<<< HEAD
 import json
-from ..services.database import SupabaseService
-from ..services.knowledge_service import KnowledgeService
-=======
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from ..services.event_service import EventService
 from ..services.risk_engine import compute_risk
->>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
 
 router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
 
 
 def _get_db_client():
     try:
-        from ..services.db_manager import get_db  # type: ignore
-
+        from ..services.db_manager import get_db
         return get_db()
     except Exception:
         pass
-
     try:
         from ..services.database import SupabaseService
-
         svc = SupabaseService()
         return svc.get_client() if svc.client else None
     except Exception:
@@ -36,12 +28,10 @@ def _get_db_client():
 
 def _get_webhook_secret() -> str:
     try:
-        from ..core.config import settings  # type: ignore
-
+        from ..core.config import settings
         return getattr(settings, "GITHUB_WEBHOOK_SECRET", "") or ""
     except Exception:
         return os.getenv("GITHUB_WEBHOOK_SECRET", "")
-
 
 
 def _extract_knowledge_payload(event_type: str, payload: dict):
@@ -67,9 +57,9 @@ def _extract_knowledge_payload(event_type: str, payload: dict):
         files_changed = payload.get("files_changed", []) or []
         lines_added = int(payload.get("lines_added", 0) or 0)
 
-    # Keep order stable while removing duplicates.
     deduped = list(dict.fromkeys([path for path in files_changed if path]))
     return author, deduped, lines_added
+
 
 @router.get("/events")
 async def get_webhook_events(
@@ -104,9 +94,14 @@ async def github_webhook(
     payload = await request.json()
     event_type = request.headers.get("X-GitHub-Event", "unknown")
 
-<<<<<<< HEAD
-    # Process specific events
+    # Parse and save event
+    event_service = EventService()
+    parsed = event_service.parse_event(event_type, payload)
+    await event_service.save_event(parsed)
+
+    # Update knowledge map
     try:
+        from ..services.knowledge_service import KnowledgeService
         author, files_changed, lines_added = _extract_knowledge_payload(event_type, payload)
         if author and files_changed:
             knowledge_service = KnowledgeService()
@@ -118,19 +113,22 @@ async def github_webhook(
     except Exception:
         pass
 
-    if event_type == "push":
-        # Example: Trigger AI analysis on code change
-        return {"status": "success", "message": "Push event received and logged"}
-    
-    if event_type == "pull_request":
-        # Example: Analyze PR risk
-        return {"status": "success", "message": "PR event received and logged"}
-=======
-    event_service = EventService()
-    parsed = event_service.parse_event(event_type, payload)
-    await event_service.save_event(parsed)
->>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
+    # Create notification for the event
+    try:
+        from ..services.notification_service import NotificationService
+        ns = NotificationService()
+        repo = parsed.get("repository", "unknown")
+        author = parsed.get("author", "unknown")
+        if event_type == "push":
+            msg = parsed.get("message", "New commits pushed")
+            await ns.create(title=f"Push to {repo}", body=f"{author}: {msg}", category="event", severity="info")
+        elif event_type == "pull_request":
+            msg = parsed.get("message", "Pull request activity")
+            await ns.create(title=f"PR in {repo}", body=f"{author}: {msg}", category="event", severity="warning")
+    except Exception:
+        pass
 
+    # Compute risk and broadcast
     try:
         db = _get_db_client()
         if db:
@@ -143,37 +141,18 @@ async def github_webhook(
             risk = compute_risk(open_prs, blocked, total, [parsed])
 
             try:
-                from ..core.websocket_manager import manager  # type: ignore
-
-                await manager.broadcast(
-                    {
-                        "type": "risk_update",
-                        "data": {
-                            "level": risk["level"],
-                            "color": risk["color"],
-                            "score": risk["score"],
-                            "reasons": risk["reasons"],
-                        },
-                    }
-                )
-                await manager.broadcast(
-                    {
-                        "type": "event",
-                        "data": {
-                            "event_type": parsed.get("event_type", ""),
-                            "author": parsed.get("author", ""),
-                            "repository": parsed.get("repository", ""),
-                            "message": parsed.get("message", ""),
-                        },
-                    }
-                )
+                from ..core.websocket_manager import manager
+                await manager.broadcast({
+                    "type": "risk_update",
+                    "data": {"level": risk["level"], "color": risk["color"], "score": risk["score"], "reasons": risk["reasons"]},
+                })
+                await manager.broadcast({
+                    "type": "event",
+                    "data": {"event_type": parsed.get("event_type", ""), "author": parsed.get("author", ""), "repository": parsed.get("repository", ""), "message": parsed.get("message", "")},
+                })
             except Exception:
                 pass
     except Exception as exc:
         print(f"Post-webhook processing error: {exc}")
 
-    return {
-        "status": "success",
-        "event": event_type,
-        "message": f"{event_type} event processed",
-    }
+    return {"status": "success", "event": event_type, "message": f"{event_type} event processed"}
