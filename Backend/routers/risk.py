@@ -46,7 +46,7 @@ async def get_current_risk():
 
         try:
             events_result = (
-                db.table("github_events")
+                db.table("gitlab_events")
                 .select("*")
                 .order("created_at", desc=True)
                 .limit(20)

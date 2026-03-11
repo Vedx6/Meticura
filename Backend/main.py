@@ -3,20 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from dotenv import load_dotenv
 
+from .core.config import settings
+from .core.websocket_manager import manager
+
 load_dotenv()
-
-try:
-    from .core.config import settings
-except Exception:
-    class _Settings:
-        PROJECT_NAME = "Meticura"
-        API_V1_PREFIX = "/api/v1"
-    settings = _Settings()
-
-try:
-    from .core.websocket_manager import manager
-except Exception:
-    manager = None
 
 app = FastAPI(title=settings.PROJECT_NAME)
 
@@ -28,16 +18,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import auth, chat, events, risk, webhooks, workload
+from .routers import auth, chat, events, knowledge, org, projects, risk, webhooks, workload
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
 app.include_router(events.router, prefix=settings.API_V1_PREFIX)
 app.include_router(risk.router, prefix=settings.API_V1_PREFIX)
 app.include_router(workload.router, prefix=settings.API_V1_PREFIX)
-app.include_router(webhooks.router)
+app.include_router(webhooks.router, prefix=settings.API_V1_PREFIX)
+app.include_router(projects.router, prefix=settings.API_V1_PREFIX)
+app.include_router(knowledge.router, prefix=settings.API_V1_PREFIX)
+app.include_router(org.router, prefix=settings.API_V1_PREFIX)
 
-for mod_name in ("projects", "knowledge", "notifications", "documents", "activity"):
+# Optional routers (may not exist yet)
+for mod_name in ("notifications", "documents", "activity"):
     try:
         mod = __import__(f"Backend.routers.{mod_name}", fromlist=["router"])
         app.include_router(mod.router, prefix=settings.API_V1_PREFIX)

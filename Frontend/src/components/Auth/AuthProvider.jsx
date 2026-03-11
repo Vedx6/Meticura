@@ -15,11 +15,26 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const fetchProfile = async () => {
+    try {
+      const res = await api.get('/api/v1/auth/me');
+      const email = localStorage.getItem('user_email');
+      const token = localStorage.getItem('token');
+      setUser({ email, token, ...res.data });
+    } catch {
+      // profile fetch failed — keep basic user from localStorage
+      const email = localStorage.getItem('user_email');
+      const token = localStorage.getItem('token');
+      if (email && token) setUser({ email, token });
+    }
+  };
+
   useEffect(() => {
     const token = localStorage.getItem('token');
     const email = localStorage.getItem('user_email');
     if (token && email) {
       setUser({ email, token });
+      fetchProfile();
     }
     setLoading(false);
   }, []);
@@ -33,6 +48,8 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', res.data.access_token);
     localStorage.setItem('user_email', res.data.user_email);
     setUser({ email: res.data.user_email, token: res.data.access_token });
+    // Fetch full profile (includes needs_onboarding)
+    await fetchProfile();
     return res.data;
   };
 

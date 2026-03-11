@@ -40,7 +40,7 @@ class PRRiskScore(BaseModel):
     created_at: Optional[datetime] = None
 
 
-class GitHubEventParsed(BaseModel):
+class GitLabEventParsed(BaseModel):
     id: Optional[str] = None
     event_type: str
     action: Optional[str] = None

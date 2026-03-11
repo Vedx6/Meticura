@@ -1,9 +1,10 @@
 import React from 'react';
-import { Github, LogOut, TrendingUp } from 'lucide-react';
+import { GitlabIcon as Gitlab, LogOut, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Auth/AuthProvider';
+import NotificationInbox from '../Notifications/NotificationInbox';
 
-const Navbar = ({ onConnectGithub }) => {
+const Navbar = ({ onConnectGitlab }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -23,12 +24,13 @@ const Navbar = ({ onConnectGithub }) => {
         </div>
         <div className="flex items-center gap-4">
           <button
-            onClick={onConnectGithub}
+            onClick={onConnectGitlab}
             className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors"
           >
-            <Github className="w-4 h-4" />
-            Connect GitHub
+            <Gitlab className="w-4 h-4" />
+            Connect GitLab
           </button>
+          <NotificationInbox />
           {user && (
             <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
               {user.email}

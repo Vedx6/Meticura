@@ -30,7 +30,7 @@ const ChatWidget = () => {
     try {
       const response = await api.post('/api/v1/chat/', {
         messages: [...messages, userMessage].slice(-10),
-        context: "The current project is 'Meticura Platform' on GitHub.",
+        context: "The current project is 'Meticura Platform' on GitLab.",
         session_id: sessionId,
       });
 

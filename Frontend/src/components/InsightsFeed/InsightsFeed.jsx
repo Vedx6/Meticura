@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, Clock, Filter, GitBranch, GitPullRequest, Package } from 'lucide-react';
 import api from '../../services/api';
 import EventDetailModal from './EventDetailModal';
 
 /**
- * InsightsFeed — Displays live GitHub events feed.
+ * InsightsFeed — Displays live GitLab events feed.
  * Owned by USER 3. This is the initial working version; USER 3 will enhance.
  */
 const EVENT_ICONS = {
@@ -26,7 +26,7 @@ const InsightsFeed = () => {
   const [filter, setFilter] = useState('all');
   const [selectedEvent, setSelectedEvent] = useState(null);
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     try {
       const params = filter !== 'all' ? `?event_type=${filter}` : '';
       const response = await api.get(`/api/v1/events/${params}`);
@@ -36,13 +36,13 @@ const InsightsFeed = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter]);
 
   useEffect(() => {
     fetchEvents();
     const interval = setInterval(fetchEvents, 5000);
     return () => clearInterval(interval);
-  }, [filter]);
+  }, [filter, fetchEvents]);
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -75,7 +75,7 @@ const InsightsFeed = () => {
         {!loading && events.length === 0 && (
           <div className="p-6 text-center text-sm text-slate-400">
             <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            No events yet. Connect a GitHub webhook to see live activity.
+            No events yet. Connect a GitLab webhook to see live activity.
           </div>
         )}
 

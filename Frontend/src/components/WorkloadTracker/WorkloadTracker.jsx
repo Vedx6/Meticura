@@ -10,37 +10,17 @@ const WorkloadTracker = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
 
-  const setFallbackData = useCallback(() => {
-    setWorkload((previous) => {
-      if (previous.length > 0) {
-        return previous;
-      }
-
-      return [
-        { member_name: 'Alice', task_count: 5, blocked_count: 0, pr_count: 3 },
-        { member_name: 'Bob', task_count: 6, blocked_count: 1, pr_count: 2 },
-        { member_name: 'Charlie', task_count: 7, blocked_count: 1, pr_count: 1 },
-        { member_name: 'Dave', task_count: 8, blocked_count: 0, pr_count: 1 },
-      ];
-    });
-  }, []);
-
   const fetchWorkload = useCallback(async () => {
     try {
       const response = await api.get('/api/v1/workload/');
-      if (response.data && response.data.length > 0) {
-        setWorkload(response.data);
-        setError(null);
-      } else {
-        setFallbackData();
-      }
+      setWorkload(response.data || []);
+      setError(null);
     } catch {
-      setFallbackData();
-      setError('Using cached data');
+      setError('Failed to load workload data');
     } finally {
       setLoading(false);
     }
-  }, [setFallbackData]);
+  }, []);
 
   useEffect(() => {
     fetchWorkload();

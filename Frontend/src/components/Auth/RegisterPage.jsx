@@ -20,7 +20,14 @@ const RegisterPage = () => {
       await register(email, password, fullName);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Registration failed');
+      const detail = err.response?.data?.detail;
+      if (Array.isArray(detail)) {
+        setError(detail.map((e) => e.msg).join('; '));
+      } else if (typeof detail === 'string') {
+        setError(detail);
+      } else {
+        setError('Registration failed');
+      }
     } finally {
       setLoading(false);
     }

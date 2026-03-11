@@ -1,4 +1,4 @@
-"""Event Service - parse, persist, and query GitHub events."""
+"""Event Service - parse, persist, and query GitLab events."""
 
 from typing import Any, Dict, List, Optional
 
@@ -115,7 +115,7 @@ class EventService:
         if not self.db:
             return None
         try:
-            result = self.db.table("github_events").insert(event_data).execute()
+            result = self.db.table("gitlab_events").insert(event_data).execute()
             return result.data[0] if result.data else None
         except Exception as exc:
             print(f"Failed to save event: {exc}")
@@ -129,10 +129,10 @@ class EventService:
         limit: int = 50,
     ) -> List[Dict[str, Any]]:
         if not self.db:
-            return _get_mock_events()
+            return []
 
         try:
-            query = self.db.table("github_events").select("*").order("created_at", desc=True).limit(limit)
+            query = self.db.table("gitlab_events").select("*").order("created_at", desc=True).limit(limit)
 
             if event_type:
                 query = query.eq("event_type", event_type)
@@ -142,38 +142,7 @@ class EventService:
                 query = query.eq("author", author)
 
             result = query.execute()
-            return result.data if result.data else _get_mock_events()
+            return result.data or []
         except Exception as exc:
             print(f"DB Error fetching events: {exc}")
-            return _get_mock_events()
-
-
-def _get_mock_events() -> List[Dict[str, Any]]:
-    return [
-        {
-            "event_type": "push",
-            "action": "pushed",
-            "repository": "meticura/platform",
-            "author": "alice",
-            "branch": "main",
-            "files_changed": ["README.md"],
-            "lines_added": 0,
-            "lines_deleted": 0,
-            "dependencies_changed": False,
-            "message": "feat: Initial architectural setup",
-            "created_at": "2026-03-11T10:00:00Z",
-        },
-        {
-            "event_type": "pull_request",
-            "action": "opened",
-            "repository": "meticura/backend",
-            "author": "bob",
-            "branch": "feat/auth",
-            "files_changed": [],
-            "lines_added": 120,
-            "lines_deleted": 20,
-            "dependencies_changed": True,
-            "message": "Implement JWT authentication system",
-            "created_at": "2026-03-11T09:45:00Z",
-        },
-    ]
+            return []

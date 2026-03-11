@@ -13,7 +13,6 @@ numpy
 python-multipart
 email-validator
 passlib[bcrypt]
-python-jose[cryptography]
 PyJWT
 websockets
 pytest

@@ -11,6 +11,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   Activity,
+  Users,
+  Sparkles,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -22,6 +24,8 @@ const NAV_ITEMS = [
   { to: '/activity', label: 'Activity', icon: Activity },
   { to: '/docs', label: 'Documents', icon: FileText },
   { to: '/knowledge', label: 'Knowledge Map', icon: Brain },
+  { to: '/team', label: 'Team', icon: Users },
+  { to: '/insights', label: 'AI Insights', icon: Sparkles },
 ];
 
 const RISK_ICONS = {

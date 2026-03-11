@@ -1,8 +1,11 @@
 """Centralized application settings."""
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load Backend/.env relative to this file's location
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 class Settings:
@@ -22,8 +25,8 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-1.5-flash")
 
-    # GitHub
-    GITHUB_WEBHOOK_SECRET: str = os.getenv("GITHUB_WEBHOOK_SECRET", "")
+    # GitLab
+    GITLAB_WEBHOOK_SECRET: str = os.getenv("GITLAB_WEBHOOK_SECRET", "")
 
 
 settings = Settings()
