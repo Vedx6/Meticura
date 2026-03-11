@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import os
 from dotenv import load_dotenv
+from .routers import chat
 
 load_dotenv()
 
@@ -16,9 +17,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(chat.router, prefix="/api/v1")
+app.include_router(chat.router)
+
 @app.get("/")
 async def root():
     return {"message": "Meticura AI Dashboard API is running"}
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("Backend.main:app", host="0.0.0.0", port=8000, reload=True)
