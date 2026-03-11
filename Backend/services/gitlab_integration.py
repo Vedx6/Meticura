@@ -315,54 +315,84 @@ class GitLabIntegration:
     # ── Org-level: Fetch projects for a GitLab namespace ─────
 
     async def get_org_projects(self, namespace: str, limit: int = 20) -> List[Dict[str, Any]]:
-        """Fetch projects belonging to a GitLab group/namespace."""
+        """Fetch projects belonging to a GitLab group/namespace.
+
+        Tries three strategies in order:
+          1. /groups/{namespace}/projects  — real GitLab groups / subgroups
+          2. /users/{username}/projects    — personal namespaces (public profile)
+          3. /projects?search={namespace}  — fallback search by namespace path
+        """
+        def _shape(p: dict) -> dict:
+            return {
+                "id": p["id"],
+                "name": p["name"],
+                "full_path": p.get("path_with_namespace"),
+                "description": p.get("description"),
+                "web_url": p.get("web_url"),
+                "last_activity_at": p.get("last_activity_at"),
+                "star_count": p.get("star_count", 0),
+            }
+
+        encoded = namespace.replace("/", "%2F")
+
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            # Try as group first
-            encoded = namespace.replace("/", "%2F")
+            # ── 1. Group namespace ──────────────────────────
             group_url = f"{self._api_base}/groups/{encoded}/projects"
-            _log.info("GitLab get_org_projects: namespace=%s trying GROUP url=%s", namespace, group_url)
+            _log.info("GitLab [1/3] GROUP url=%s", group_url)
             r = await client.get(
                 group_url,
-                params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc"},
+                params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc",
+                        "include_subgroups": "true"},
                 headers=self._headers,
             )
-            _log.info("GitLab GROUP response: status=%s", r.status_code)
-            if r.status_code == 200:
-                return [
-                    {
-                        "id": p["id"],
-                        "name": p["name"],
-                        "full_path": p.get("path_with_namespace"),
-                        "description": p.get("description"),
-                        "web_url": p.get("web_url"),
-                        "last_activity_at": p.get("last_activity_at"),
-                        "star_count": p.get("star_count", 0),
-                    }
-                    for p in r.json()
-                ]
-            # Fallback: try as user
+            _log.info("GitLab [1/3] GROUP status=%s body_preview=%.200s", r.status_code, r.text)
+            if r.status_code == 200 and r.json():
+                return [_shape(p) for p in r.json()]
+
+            # ── 2. User namespace ───────────────────────────
             user_url = f"{self._api_base}/users/{encoded}/projects"
-            _log.info("GitLab get_org_projects: group failed (%s), trying USER url=%s", r.status_code, user_url)
+            _log.info("GitLab [2/3] USER url=%s", user_url)
             r2 = await client.get(
                 user_url,
-                params={"per_page": limit, "order_by": "updated_at"},
+                params={"per_page": limit, "order_by": "updated_at",
+                        "visibility": "public"},
                 headers=self._headers,
             )
-            _log.info("GitLab USER response: status=%s", r2.status_code)
-            if r2.status_code == 200:
-                return [
-                    {
-                        "id": p["id"],
-                        "name": p["name"],
-                        "full_path": p.get("path_with_namespace"),
-                        "description": p.get("description"),
-                        "web_url": p.get("web_url"),
-                        "last_activity_at": p.get("last_activity_at"),
-                        "star_count": p.get("star_count", 0),
-                    }
-                    for p in r2.json()
+            _log.info("GitLab [2/3] USER status=%s body_preview=%.200s", r2.status_code, r2.text)
+            if r2.status_code == 200 and r2.json():
+                return [_shape(p) for p in r2.json()]
+
+            # ── 3. Search fallback ──────────────────────────
+            search_url = f"{self._api_base}/projects"
+            _log.info("GitLab [3/3] SEARCH url=%s namespace=%s", search_url, namespace)
+            r3 = await client.get(
+                search_url,
+                params={"search": namespace, "per_page": limit,
+                        "order_by": "last_activity_at", "visibility": "public"},
+                headers=self._headers,
+            )
+            _log.info("GitLab [3/3] SEARCH status=%s body_preview=%.200s", r3.status_code, r3.text)
+            if r3.status_code == 200 and r3.json():
+                # Filter to only projects whose namespace matches
+                matches = [
+                    _shape(p) for p in r3.json()
+                    if (p.get("namespace", {}).get("path", "").lower() == namespace.lower()
+                        or p.get("namespace", {}).get("name", "").lower() == namespace.lower())
                 ]
-            _log.warning("GitLab get_org_projects: both group and user lookups failed for namespace=%s", namespace)
+                if matches:
+                    _log.info("GitLab [3/3] SEARCH matched %d projects for namespace=%s", len(matches), namespace)
+                    return matches
+                # If nothing matched the exact namespace, return all results as best-effort
+                _log.info("GitLab [3/3] SEARCH no exact namespace match; returning %d search results", len(r3.json()))
+                return [_shape(p) for p in r3.json()]
+
+            _log.warning(
+                "GitLab get_org_projects: all 3 strategies failed for namespace=%s "
+                "(group=%s user=%s search=%s). "
+                "Check: 1) GITLAB_TOKEN is set for private/internal repos, "
+                "2) namespace is spelled correctly, 3) GITLAB_URL points to the right instance.",
+                namespace, r.status_code, r2.status_code, r3.status_code,
+            )
         return []
 
     # ── Team-level aggregation ───────────────────────────────
