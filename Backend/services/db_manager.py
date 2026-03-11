@@ -3,11 +3,12 @@ Centralized Database Manager - single Supabase client for the entire app.
 Provides get_db() for all services; falls back to SupabaseService wrapper.
 """
 import os
+from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 _supabase_client = None
 _warning_cache: set = set()
@@ -27,8 +28,8 @@ def get_db():
     if _supabase_client is not None:
         return _supabase_client
 
-    url = os.getenv("SUPABASE_URL", "")
-    key = os.getenv("SUPABASE_KEY", "")
+    url = os.getenv("SUPABASE_URL", "").strip()
+    key = os.getenv("SUPABASE_KEY", "").strip()
 
     if not url or not key or not url.startswith("http"):
         try:
@@ -64,3 +65,17 @@ def has_table_columns(db, table: str, required_columns: list) -> bool:
     except Exception as e:
         _warn_once(f"Warning: Missing or incompatible schema for '{table}': {e}")
         return False
+
+
+def get_user_org_id(email: str) -> Optional[str]:
+    """Return the org_id for the given user email, or None."""
+    db = get_db()
+    if not db:
+        return None
+    try:
+        result = db.table("users").select("org_id").eq("email", email).limit(1).execute()
+        if result.data:
+            return result.data[0].get("org_id")
+    except Exception:
+        pass
+    return None

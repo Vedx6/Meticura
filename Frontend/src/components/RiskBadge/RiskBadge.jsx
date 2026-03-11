@@ -51,7 +51,7 @@ const RiskBadge = () => {
 
   useEffect(() => {
     fetchRisk();
-    const interval = setInterval(fetchRisk, 10000);
+    const interval = setInterval(fetchRisk, 60000);
     return () => clearInterval(interval);
   }, []);
 

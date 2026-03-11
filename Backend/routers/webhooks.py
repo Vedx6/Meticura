@@ -85,6 +85,12 @@ async def get_webhook_events(
     return {"events": events}
 
 
+@router.get("/gitlab")
+async def gitlab_webhook_verify():
+    """Verification endpoint — GitLab and browsers may GET this URL to check it's alive."""
+    return {"status": "ok", "message": "GitLab webhook endpoint is active. Use POST to send events."}
+
+
 @router.post("/gitlab")
 async def gitlab_webhook(
     request: Request,

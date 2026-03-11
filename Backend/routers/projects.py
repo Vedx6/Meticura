@@ -2,7 +2,7 @@
 
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..models.workload_schemas import (
     ProjectCreate,
@@ -12,6 +12,8 @@ from ..models.workload_schemas import (
     TaskResponse,
     TaskUpdate,
 )
+from ..routers.auth import get_current_user
+from ..services.db_manager import get_user_org_id
 from ..services.project_service import ProjectService
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
@@ -24,14 +26,16 @@ def _to_model_dict(model, exclude_none: bool = False) -> dict:
 
 
 @router.get("/", response_model=List[ProjectResponse])
-async def list_projects():
-    service = ProjectService()
+async def list_projects(current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = ProjectService(org_id=org_id)
     return await service.get_projects()
 
 
 @router.post("/", response_model=ProjectResponse, status_code=201)
-async def create_project(project: ProjectCreate):
-    service = ProjectService()
+async def create_project(project: ProjectCreate, current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = ProjectService(org_id=org_id)
     result = await service.create_project(_to_model_dict(project))
     if not result:
         raise HTTPException(status_code=500, detail="Failed to create project")

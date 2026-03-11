@@ -40,7 +40,7 @@ const InsightsFeed = () => {
 
   useEffect(() => {
     fetchEvents();
-    const interval = setInterval(fetchEvents, 5000);
+    const interval = setInterval(fetchEvents, 30000);
     return () => clearInterval(interval);
   }, [filter, fetchEvents]);
 

@@ -24,7 +24,7 @@ const WorkloadTracker = () => {
 
   useEffect(() => {
     fetchWorkload();
-    const interval = setInterval(fetchWorkload, 15000);
+    const interval = setInterval(fetchWorkload, 60000);
     return () => clearInterval(interval);
   }, [fetchWorkload]);
 

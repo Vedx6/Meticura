@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS team_workload (
     blocked_count INT DEFAULT 0,
     pr_count INT DEFAULT 0,
     expertise_score FLOAT DEFAULT 0.0,
+    org_id UUID REFERENCES organizations(id),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -206,3 +207,9 @@ CREATE INDEX IF NOT EXISTS idx_assignments_task ON task_assignments(task_id);
 -- Enable Row Level Security (optional, for production)
 -- ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE chat_history ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================
+-- MIGRATION: Add org_id to team_workload (safe for existing rows)
+-- ============================================================
+ALTER TABLE team_workload ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id);
+CREATE INDEX IF NOT EXISTS idx_workload_org ON team_workload(org_id);

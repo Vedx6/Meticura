@@ -2,7 +2,7 @@
 
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..models.workload_schemas import (
     WorkloadMember,
@@ -10,6 +10,8 @@ from ..models.workload_schemas import (
     WorkloadSummary,
     WorkloadUpdate,
 )
+from ..routers.auth import get_current_user
+from ..services.db_manager import get_user_org_id
 from ..services.workload_service import WorkloadService
 
 router = APIRouter(prefix="/workload", tags=["Workload"])
@@ -37,20 +39,23 @@ async def _broadcast_workload_event(action: str, member_name: str) -> None:
 
 
 @router.get("/", response_model=List[WorkloadMemberResponse])
-async def get_all_workload():
-    service = WorkloadService()
+async def get_all_workload(current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     return await service.get_all()
 
 
 @router.get("/summary", response_model=WorkloadSummary)
-async def get_workload_summary():
-    service = WorkloadService()
+async def get_workload_summary(current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     return await service.get_summary()
 
 
 @router.get("/{member_name}", response_model=WorkloadMemberResponse)
-async def get_member_workload(member_name: str):
-    service = WorkloadService()
+async def get_member_workload(member_name: str, current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     member = await service.get_member(member_name)
     if not member:
         raise HTTPException(status_code=404, detail=f"Member '{member_name}' not found")
@@ -58,8 +63,9 @@ async def get_member_workload(member_name: str):
 
 
 @router.post("/", response_model=WorkloadMemberResponse, status_code=201)
-async def add_member(member: WorkloadMember):
-    service = WorkloadService()
+async def add_member(member: WorkloadMember, current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     existing = await service.get_member(member.member_name)
     if existing:
         raise HTTPException(
@@ -76,8 +82,9 @@ async def add_member(member: WorkloadMember):
 
 
 @router.put("/{member_name}", response_model=WorkloadMemberResponse)
-async def update_member_workload(member_name: str, update: WorkloadUpdate):
-    service = WorkloadService()
+async def update_member_workload(member_name: str, update: WorkloadUpdate, current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     existing = await service.get_member(member_name)
     if not existing:
         raise HTTPException(status_code=404, detail=f"Member '{member_name}' not found")
@@ -91,8 +98,9 @@ async def update_member_workload(member_name: str, update: WorkloadUpdate):
 
 
 @router.delete("/{member_name}")
-async def remove_member(member_name: str):
-    service = WorkloadService()
+async def remove_member(member_name: str, current_user: dict = Depends(get_current_user)):
+    org_id = get_user_org_id(current_user["email"])
+    service = WorkloadService(org_id=org_id)
     success = await service.delete_member(member_name)
     if not success:
         raise HTTPException(status_code=404, detail=f"Member '{member_name}' not found")

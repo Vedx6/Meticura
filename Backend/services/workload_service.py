@@ -28,15 +28,19 @@ def _resolve_db():
 
 
 class WorkloadService:
-    def __init__(self):
+    def __init__(self, org_id: str = None):
         self.db = _resolve_db()
+        self.org_id = org_id
 
     async def get_all(self) -> List[Dict]:
         if not self.db:
             return []
 
         try:
-            result = self.db.table("team_workload").select("*").order("member_name").execute()
+            query = self.db.table("team_workload").select("*").order("member_name")
+            if self.org_id:
+                query = query.eq("org_id", self.org_id)
+            result = query.execute()
             return result.data or []
         except Exception:
             return []
@@ -62,6 +66,8 @@ class WorkloadService:
             return None
 
         try:
+            if self.org_id:
+                data["org_id"] = self.org_id
             result = self.db.table("team_workload").insert(data).execute()
             return result.data[0] if result.data else None
         except Exception:

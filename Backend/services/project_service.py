@@ -56,19 +56,27 @@ def _enrich_projects(projects: List[Dict], tasks: List[Dict]) -> List[Dict]:
 
 
 class ProjectService:
-    def __init__(self):
+    def __init__(self, org_id: str = None):
         self.db = _resolve_db()
+        self.org_id = org_id
 
     async def get_projects(self) -> List[Dict]:
         if not self.db:
             return []
 
         try:
-            projects_result = self.db.table("projects").select("*").order("created_at", desc=True).execute()
+            query = self.db.table("projects").select("*").order("created_at", desc=True)
+            if self.org_id:
+                query = query.eq("org_id", self.org_id)
+            projects_result = query.execute()
             projects = projects_result.data or []
 
-            task_result = self.db.table("tasks").select("id,project_id,is_blocked").execute()
-            tasks = task_result.data or []
+            # Fetch tasks only for the retrieved projects
+            project_ids = [p["id"] for p in projects if p.get("id")]
+            tasks = []
+            if project_ids:
+                task_result = self.db.table("tasks").select("id,project_id,is_blocked").in_("project_id", project_ids).execute()
+                tasks = task_result.data or []
             return _enrich_projects(projects, tasks)
         except Exception:
             return []
@@ -82,6 +90,8 @@ class ProjectService:
             "status": data.get("status", "active"),
             "risk_level": data.get("risk_level", "LOW"),
         }
+        if self.org_id:
+            payload["org_id"] = self.org_id
 
         if not self.db:
             return None

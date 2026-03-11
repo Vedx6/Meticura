@@ -16,10 +16,10 @@ class LLMClient:
         if not self.api_key:
             print("Warning: GEMINI_API_KEY not found. LLM features will be disabled.")
             self.client = None
-            self.model_name = os.getenv("LLM_MODEL", "gemini-1.5-flash")
+            self.model_name = os.getenv("LLM_MODEL", "gemini-3-flash-preview")
         else:
             genai.configure(api_key=self.api_key)
-            self.model_name = os.getenv("LLM_MODEL", "gemini-1.5-flash")
+            self.model_name = os.getenv("LLM_MODEL", "gemini-3-flash-preview")
             self.client = genai.GenerativeModel(self.model_name)
 
     def _build_system_prompt(self, context: str = "", live_data: Optional[Dict[str, Any]] = None) -> str:

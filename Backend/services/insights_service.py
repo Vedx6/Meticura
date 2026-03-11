@@ -37,7 +37,8 @@ class InsightsService:
         # Gather live context
         context = await self._gather_context(org_id)
         if not context:
-            return []
+            # Even with no DB data, generate basic recommendations
+            context = {"note": "No project data available yet. Project is in early setup phase."}
 
         prompt = f"""You are Meticura AI. Analyze this project data and generate 2-4 actionable insights.
 
@@ -104,7 +105,10 @@ Respond ONLY with a JSON array (no markdown):
             pass
 
         try:
-            workload = self.db.table("team_workload").select("*").execute()
+            wl_query = self.db.table("team_workload").select("*")
+            if org_id:
+                wl_query = wl_query.eq("org_id", org_id)
+            workload = wl_query.execute()
             if workload.data:
                 context["team_workload"] = workload.data
         except Exception:
@@ -118,21 +122,30 @@ Respond ONLY with a JSON array (no markdown):
             pass
 
         try:
-            tasks = self.db.table("tasks").select("*").execute()
-            if tasks.data:
-                context["all_tasks"] = tasks.data
-                context["total_tasks"] = len(tasks.data)
-                context["blocked_tasks"] = sum(1 for t in tasks.data if t.get("is_blocked"))
-                # Per-assignee breakdown
-                assignees: Dict[str, Dict] = {}
-                for t in tasks.data:
-                    a = t.get("assignee") or "Unassigned"
-                    if a not in assignees:
-                        assignees[a] = {"tasks": 0, "blocked": 0}
-                    assignees[a]["tasks"] += 1
-                    if t.get("is_blocked"):
-                        assignees[a]["blocked"] += 1
-                context["assignee_breakdown"] = assignees
+            task_query = self.db.table("tasks").select("*")
+            if org_id:
+                # Filter tasks through org-scoped projects
+                projects = self.db.table("projects").select("id").eq("org_id", org_id).execute()
+                project_ids = [p["id"] for p in (projects.data or [])]
+                if project_ids:
+                    task_query = task_query.in_("project_id", project_ids)
+                else:
+                    task_query = None
+            if task_query:
+                tasks = task_query.execute()
+                if tasks.data:
+                    context["all_tasks"] = tasks.data
+                    context["total_tasks"] = len(tasks.data)
+                    context["blocked_tasks"] = sum(1 for t in tasks.data if t.get("is_blocked"))
+                    assignees: Dict[str, Dict] = {}
+                    for t in tasks.data:
+                        a = t.get("assignee") or "Unassigned"
+                        if a not in assignees:
+                            assignees[a] = {"tasks": 0, "blocked": 0}
+                        assignees[a]["tasks"] += 1
+                        if t.get("is_blocked"):
+                            assignees[a]["blocked"] += 1
+                    context["assignee_breakdown"] = assignees
         except Exception:
             pass
 

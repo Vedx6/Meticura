@@ -161,19 +161,30 @@ def _get_ml_prediction(
             avg_lines_deleted = float(np.mean([e.get("lines_deleted", 0) for e in recent_events]))
             dep_changes = sum(1 for e in recent_events if e.get("dependencies_changed"))
 
-        features = np.array(
-            [
-                [
-                    open_prs,
-                    blocked_tasks,
-                    total_tasks,
-                    avg_files,
-                    avg_lines_added,
-                    avg_lines_deleted,
-                    avg_lines_added / max(avg_lines_deleted, 1),
-                    dep_changes,
-                ]
-            ]
+        import pandas as pd
+
+        feature_names = [
+            "files_changed",
+            "lines_added",
+            "lines_deleted",
+            "add_delete_ratio",
+            "deps_updated",
+            "reviewer_count",
+            "experience_score",
+            "test_coverage_delta",
+        ]
+        features = pd.DataFrame(
+            [[
+                avg_files,
+                avg_lines_added,
+                avg_lines_deleted,
+                avg_lines_added / max(avg_lines_deleted, 1),
+                dep_changes,
+                open_prs,
+                0.5,
+                0.0,
+            ]],
+            columns=feature_names,
         )
 
         return float(model.predict_proba(features)[0][1])
