@@ -65,17 +65,19 @@ def _hours_since(iso_str: Optional[str]) -> float:
 class GitLabIntegration:
     """Fetch GitLab data for team members and projects."""
 
-    def __init__(self, token: Optional[str] = None):
+    def __init__(self, token: Optional[str] = None, base_url: Optional[str] = None):
         self._headers = _headers()
         if token:
             self._headers["PRIVATE-TOKEN"] = token
+        # Allow per-instance override (from org.gitlab_url), otherwise use module-level default
+        self._api_base = f"{base_url.rstrip('/')}/api/v4" if base_url else GITLAB_API
 
     # ── User / Member ────────────────────────────────────────
 
     async def get_user_id(self, username: str) -> Optional[int]:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/users",
+                f"{self._api_base}/users",
                 params={"username": username},
                 headers=self._headers,
             )
@@ -89,7 +91,7 @@ class GitLabIntegration:
         """Fetch open MRs authored by a GitLab user."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/merge_requests",
+                f"{self._api_base}/merge_requests",
                 params={
                     "author_username": username,
                     "state": "opened",
@@ -131,7 +133,7 @@ class GitLabIntegration:
             return []
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/issues",
+                f"{self._api_base}/issues",
                 params={
                     "assignee_id": user_id,
                     "state": "opened",
@@ -163,7 +165,7 @@ class GitLabIntegration:
         """Fetch MRs for a project with ML risk scoring."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/projects/{project_id}/merge_requests",
+                f"{self._api_base}/projects/{project_id}/merge_requests",
                 params={"state": state, "per_page": limit, "order_by": "updated_at"},
                 headers=self._headers,
             )
@@ -191,7 +193,7 @@ class GitLabIntegration:
         """Fetch contributor stats for a project."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/projects/{project_id}/repository/contributors",
+                f"{self._api_base}/projects/{project_id}/repository/contributors",
                 params={"order_by": "commits", "sort": "desc"},
                 headers=self._headers,
             )
@@ -212,7 +214,7 @@ class GitLabIntegration:
         """Fetch language breakdown for a project."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/projects/{project_id}/languages",
+                f"{self._api_base}/projects/{project_id}/languages",
                 headers=self._headers,
             )
             if r.status_code == 200:
@@ -226,7 +228,7 @@ class GitLabIntegration:
         for filename in ["README.md", "README.rst", "README.txt", "README"]:
             async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
                 r = await client.get(
-                    f"{GITLAB_API}/projects/{project_id}/repository/files/{filename.replace('/', '%2F')}",
+                    f"{self._api_base}/projects/{project_id}/repository/files/{filename.replace('/', '%2F')}",
                     params={"ref": "main"},
                     headers=self._headers,
                 )
@@ -242,7 +244,7 @@ class GitLabIntegration:
                     }
                 # Try default branch as fallback
                 r2 = await client.get(
-                    f"{GITLAB_API}/projects/{project_id}/repository/files/{filename.replace('/', '%2F')}",
+                    f"{self._api_base}/projects/{project_id}/repository/files/{filename.replace('/', '%2F')}",
                     params={"ref": "master"},
                     headers=self._headers,
                 )
@@ -262,7 +264,7 @@ class GitLabIntegration:
         """Fetch wiki pages for a project."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/projects/{project_id}/wikis",
+                f"{self._api_base}/projects/{project_id}/wikis",
                 headers=self._headers,
             )
             if r.status_code != 200:
@@ -283,7 +285,7 @@ class GitLabIntegration:
         """Fetch recent project events (pushes, MRs, comments, etc.)."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             r = await client.get(
-                f"{GITLAB_API}/projects/{project_id}/events",
+                f"{self._api_base}/projects/{project_id}/events",
                 params={"per_page": limit},
                 headers=self._headers,
             )
@@ -313,7 +315,7 @@ class GitLabIntegration:
             # Try as group first
             encoded = namespace.replace("/", "%2F")
             r = await client.get(
-                f"{GITLAB_API}/groups/{encoded}/projects",
+                f"{self._api_base}/groups/{encoded}/projects",
                 params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc"},
                 headers=self._headers,
             )
@@ -332,7 +334,7 @@ class GitLabIntegration:
                 ]
             # Fallback: try as user
             r2 = await client.get(
-                f"{GITLAB_API}/users/{encoded}/projects",
+                f"{self._api_base}/users/{encoded}/projects",
                 params={"per_page": limit, "order_by": "updated_at"},
                 headers=self._headers,
             )

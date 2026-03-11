@@ -174,6 +174,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS gitlab_username TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS gitlab_data JSONB DEFAULT '{}';
 
+-- Add gitlab_url (self-hosted GitLab base URL) to organizations
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_url TEXT;
+
 -- Add org_id to projects
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id);
 

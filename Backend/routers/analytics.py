@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 
 from ..routers.auth import get_current_user
 from ..services.db_manager import get_db, get_user_org_id
-from ..services.gitlab_integration import GitLabIntegration, GITLAB_API
+from ..services.gitlab_integration import GitLabIntegration
 from ..core.config import settings
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
@@ -28,6 +28,19 @@ def _org_gitlab_org(org_id: Optional[str]) -> Optional[str]:
         except Exception:
             pass
     return settings.GITLAB_ORG or None
+
+
+def _org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
+    """Return the custom GitLab base URL stored on the org, or None (uses env/default)."""
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_url").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_url"):
+                return result.data[0]["gitlab_url"]
+        except Exception:
+            pass
+    return None
 
 
 def _org_members(org_id: Optional[str]) -> List[Dict]:
@@ -55,7 +68,7 @@ async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: in
         async with httpx.AsyncClient(timeout=20.0) as client:
             # Get org projects
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 20, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -67,7 +80,7 @@ async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: in
             for proj in projects[:5]:
                 pid = proj["id"]
                 er = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/events",
+                    f"{gl._api_base}/projects/{pid}/events",
                     params={"per_page": 100},
                     headers=gl._headers,
                 )
@@ -99,14 +112,14 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
     if not gitlab_org:
         return overview
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_org_gitlab_url(org_id))
     import httpx
 
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             # Fetch org projects
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 20, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -124,7 +137,7 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
 
                 # Commits
                 cr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/repository/commits",
+                    f"{gl._api_base}/projects/{pid}/repository/commits",
                     params={"per_page": 100, "since": _days_ago_iso(30)},
                     headers=gl._headers,
                 )
@@ -136,7 +149,7 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
 
                 # MRs
                 mr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/merge_requests",
+                    f"{gl._api_base}/projects/{pid}/merge_requests",
                     params={"per_page": 100, "created_after": _days_ago_iso(30)},
                     headers=gl._headers,
                 )
@@ -173,14 +186,14 @@ async def commit_stats(
     if not gitlab_org:
         return result
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_org_gitlab_url(org_id))
     import httpx
 
     all_commits: List[Dict] = []
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 10, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -191,7 +204,7 @@ async def commit_stats(
             for proj in projects[:5]:
                 pid = proj["id"]
                 cr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/repository/commits",
+                    f"{gl._api_base}/projects/{pid}/repository/commits",
                     params={"per_page": 100, "since": _days_ago_iso(days)},
                     headers=gl._headers,
                 )
@@ -238,7 +251,7 @@ async def commit_stats(
                 if not pid or not sha:
                     continue
                 dr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/repository/commits/{sha}/diff",
+                    f"{gl._api_base}/projects/{pid}/repository/commits/{sha}/diff",
                     params={"per_page": 50},
                     headers=gl._headers,
                 )
@@ -279,14 +292,14 @@ async def merge_request_stats(
     if not gitlab_org:
         return result
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_org_gitlab_url(org_id))
     import httpx
 
     all_mrs: List[Dict] = []
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 10, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -297,7 +310,7 @@ async def merge_request_stats(
             for proj in projects[:5]:
                 pid = proj["id"]
                 mr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/merge_requests",
+                    f"{gl._api_base}/projects/{pid}/merge_requests",
                     params={"per_page": 100, "created_after": _days_ago_iso(days)},
                     headers=gl._headers,
                 )
@@ -345,7 +358,7 @@ async def developer_velocity(
     if not gitlab_org:
         return {"developers": []}
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_org_gitlab_url(org_id))
     import httpx
 
     author_commits: Dict[str, int] = defaultdict(int)
@@ -354,7 +367,7 @@ async def developer_velocity(
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 10, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -366,7 +379,7 @@ async def developer_velocity(
                 pid = proj["id"]
 
                 cr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/repository/commits",
+                    f"{gl._api_base}/projects/{pid}/repository/commits",
                     params={"per_page": 100, "since": _days_ago_iso(days)},
                     headers=gl._headers,
                 )
@@ -375,7 +388,7 @@ async def developer_velocity(
                         author_commits[c.get("author_name", "Unknown")] += 1
 
                 mr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/merge_requests",
+                    f"{gl._api_base}/projects/{pid}/merge_requests",
                     params={"per_page": 100, "created_after": _days_ago_iso(days)},
                     headers=gl._headers,
                 )
@@ -417,7 +430,7 @@ async def code_churn(
     if not gitlab_org:
         return {"daily": [], "total_added": 0, "total_deleted": 0}
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_org_gitlab_url(org_id))
     import httpx
 
     daily_churn: Dict[str, Dict[str, int]] = defaultdict(lambda: {"additions": 0, "deletions": 0})
@@ -425,7 +438,7 @@ async def code_churn(
     try:
         async with httpx.AsyncClient(timeout=25.0) as client:
             r = await client.get(
-                f"{GITLAB_API}/groups/{gitlab_org}/projects",
+                f"{gl._api_base}/groups/{gitlab_org}/projects",
                 params={"per_page": 10, "order_by": "last_activity_at"},
                 headers=gl._headers,
             )
@@ -436,7 +449,7 @@ async def code_churn(
             for proj in projects[:3]:
                 pid = proj["id"]
                 cr = await client.get(
-                    f"{GITLAB_API}/projects/{pid}/repository/commits",
+                    f"{gl._api_base}/projects/{pid}/repository/commits",
                     params={"per_page": 50, "since": _days_ago_iso(days), "with_stats": "true"},
                     headers=gl._headers,
                 )

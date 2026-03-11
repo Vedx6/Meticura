@@ -77,6 +77,14 @@ async def apply_migrations():
         from .services.db_manager import get_db
         db = get_db()
         if db:
+            db.rpc("exec_sql", {"sql": "ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_url TEXT;"}).execute()
+    except Exception:
+        pass  # Column already exists or RPC unavailable
+
+    try:
+        from .services.db_manager import get_db
+        db = get_db()
+        if db:
             db.rpc("exec_sql", {"sql": """
                 CREATE TABLE IF NOT EXISTS tickets (
                     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

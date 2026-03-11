@@ -144,7 +144,7 @@ async def get_summary_report(current_user: dict = Depends(get_current_user)):
     gitlab_org_for_activity = org_info.get("gitlab_org") or settings.GITLAB_ORG or None
     if gitlab_org_for_activity:
         try:
-            gl_act = GitLabIntegration()
+            gl_act = GitLabIntegration(base_url=org_info.get("gitlab_url"))
             projects = await gl_act.get_org_projects(gitlab_org_for_activity, limit=3)
             live_events: List[Dict] = []
             for proj in projects[:3]:
@@ -212,7 +212,7 @@ async def get_summary_report(current_user: dict = Depends(get_current_user)):
     gitlab_section["org_connected"] = bool(org_info.get("gitlab_org") or settings.GITLAB_ORG)
     if gitlab_usernames:
         try:
-            gl = GitLabIntegration()
+            gl = GitLabIntegration(base_url=org_info.get("gitlab_url"))
             open_mrs = 0
             for u in gitlab_usernames[:5]:
                 mrs = await gl.get_member_open_mrs(u, limit=10)

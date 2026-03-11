@@ -67,6 +67,18 @@ def _get_org_gitlab_org(org_id: Optional[str]) -> Optional[str]:
     return settings.GITLAB_ORG or None
 
 
+def _get_org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_url").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_url"):
+                return result.data[0]["gitlab_url"]
+        except Exception:
+            pass
+    return None
+
+
 async def _sync_knowledge_from_gitlab(org_id: Optional[str]) -> List[dict]:
     """Fetch contributor data from GitLab, upsert into knowledge_map, and return entries."""
     gitlab_org = _get_org_gitlab_org(org_id)
@@ -74,7 +86,7 @@ async def _sync_knowledge_from_gitlab(org_id: Optional[str]) -> List[dict]:
         return []
 
     db = get_db()
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_get_org_gitlab_url(org_id))
     entries: List[dict] = []
 
     try:
@@ -122,7 +134,7 @@ async def get_gitlab_knowledge(current_user: dict = Depends(get_current_user)):
     if not gitlab_usernames:
         return {"profiles": [], "project_stats": []}
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=_get_org_gitlab_url(org_id))
 
     # 1. Per-member ML risk profiles
     profiles = await gl.get_team_knowledge(gitlab_usernames)

@@ -62,7 +62,7 @@ async def _get_user_org_id(email: str) -> str | None:
 @router.post("/create", response_model=OrgResponse)
 async def create_org(body: OrgCreate, current_user: dict = Depends(get_current_user)):
     service = OrgService()
-    org = await service.create_org(body.name, current_user["email"], body.gitlab_org)
+    org = await service.create_org(body.name, current_user["email"], body.gitlab_org, body.gitlab_url)
     if not org:
         raise HTTPException(status_code=500, detail="Failed to create organization")
     return org
@@ -117,11 +117,12 @@ async def join_org(body: JoinOrgRequest, current_user: dict = Depends(get_curren
 
 class UpdateGitlabGroupRequest(BaseModel):
     gitlab_org: str
+    gitlab_url: Optional[str] = None  # Self-hosted GitLab base URL
 
 
 @router.patch("/gitlab-group")
 async def update_gitlab_group(body: UpdateGitlabGroupRequest, current_user: dict = Depends(get_current_user)):
-    """Update (or set) the GitLab group namespace for the user's organization. Admin only."""
+    """Update (or set) the GitLab group namespace and optional custom URL for the org. Admin only."""
     current_user = await _require_admin(current_user)
     db = get_db()
     if not db:
@@ -129,10 +130,13 @@ async def update_gitlab_group(body: UpdateGitlabGroupRequest, current_user: dict
     org_id = current_user.get("org_id")
     if not org_id:
         raise HTTPException(status_code=404, detail="No organization found")
-    result = db.table("organizations").update({"gitlab_org": body.gitlab_org.strip()}).eq("id", org_id).execute()
+    update_payload: dict = {"gitlab_org": body.gitlab_org.strip()}
+    if body.gitlab_url is not None:
+        update_payload["gitlab_url"] = body.gitlab_url.strip().rstrip("/") if body.gitlab_url.strip() else None
+    result = db.table("organizations").update(update_payload).eq("id", org_id).execute()
     if not result.data:
         raise HTTPException(status_code=500, detail="Failed to update GitLab group")
-    return {"gitlab_org": body.gitlab_org.strip(), "message": "GitLab group updated"}
+    return {"gitlab_org": body.gitlab_org.strip(), "gitlab_url": update_payload.get("gitlab_url"), "message": "GitLab settings updated"}
 
 
 @router.get("/check-access")

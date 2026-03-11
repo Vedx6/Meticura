@@ -26,7 +26,7 @@ class OrgService:
 
     # ── Organization CRUD ────────────────────────────────────
 
-    async def create_org(self, name: str, creator_email: str, gitlab_org: Optional[str] = None) -> Dict[str, Any]:
+    async def create_org(self, name: str, creator_email: str, gitlab_org: Optional[str] = None, gitlab_url: Optional[str] = None) -> Dict[str, Any]:
         slug = _slugify(name)
         if not self.db:
             raise ValueError("Database not available")
@@ -40,12 +40,16 @@ class OrgService:
         if existing.data:
             slug = f"{slug}-{int(datetime.now(timezone.utc).timestamp()) % 10000}"
 
-        org = self.db.table("organizations").insert({
+        insert_payload: Dict[str, Any] = {
             "name": name,
             "slug": slug,
             "gitlab_org": gitlab_org,
             "created_by": creator_id,
-        }).execute()
+        }
+        if gitlab_url:
+            insert_payload["gitlab_url"] = gitlab_url.rstrip("/")
+
+        org = self.db.table("organizations").insert(insert_payload).execute()
 
         org_data = org.data[0] if org.data else {}
         org_id = org_data.get("id")

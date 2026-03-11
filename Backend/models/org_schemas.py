@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class OrgCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     gitlab_org: Optional[str] = None
+    gitlab_url: Optional[str] = None  # Self-hosted GitLab base URL e.g. https://gitlab.company.com
 
 
 class OrgResponse(BaseModel):
@@ -16,6 +17,7 @@ class OrgResponse(BaseModel):
     name: str
     slug: str
     gitlab_org: Optional[str] = None
+    gitlab_url: Optional[str] = None
     created_at: Optional[datetime] = None
     member_count: int = 0
 

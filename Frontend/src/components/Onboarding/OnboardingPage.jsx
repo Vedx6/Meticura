@@ -50,6 +50,7 @@ const OnboardingPage = () => {
 
   // gitlab group update state (connect-gitlab step)
   const [gitlabOrgInput, setGitlabOrgInput] = useState('');
+  const [gitlabUrlInput, setGitlabUrlInput] = useState('');
   const [gitlabSaved, setGitlabSaved]       = useState(false);
 
   const [members, setMembers]   = useState([]);
@@ -120,7 +121,10 @@ const OnboardingPage = () => {
     if (!val) { setStep('add-members'); return; }
     clearError(); setLoading(true);
     try {
-      await api.patch('/api/v1/org/gitlab-group', { gitlab_org: val });
+      await api.patch('/api/v1/org/gitlab-group', {
+        gitlab_org: val,
+        gitlab_url: gitlabUrlInput.trim() || null,
+      });
       if (val !== gitlabOrg) setGitlabOrg(val);
       setGitlabSaved(true);
       setTimeout(() => setStep('add-members'), 600);
@@ -370,6 +374,22 @@ const OnboardingPage = () => {
                 <p className="text-xs text-slate-400 mt-1.5">
                   Found in your GitLab URL: <span className="font-mono">gitlab.com/<strong>your-group</strong>/project</span>
                 </p>
+              </div>
+
+              {/* GitLab instance URL (self-hosted) */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  GitLab Instance URL
+                  <span className="text-slate-400 font-normal ml-1 text-xs">— leave blank for public gitlab.com</span>
+                </label>
+                <input
+                  type="url"
+                  value={gitlabUrlInput}
+                  onChange={(e) => setGitlabUrlInput(e.target.value)}
+                  placeholder="https://gitlab.company.com"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <p className="text-xs text-slate-400 mt-1.5">Only needed for self-hosted GitLab instances.</p>
               </div>
 
               {gitlabSaved && (
