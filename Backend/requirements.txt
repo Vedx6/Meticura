@@ -11,9 +11,15 @@ scikit-learn
 pandas
 numpy
 python-multipart
+<<<<<<< HEAD
 email-validator
 passlib[bcrypt]
 python-jose[cryptography]
 websockets
+=======
+PyJWT
+passlib[bcrypt]
+email-validator
+>>>>>>> 5d4a632d9c6b4359aef0b8f0263b82ec6e968ba1
 pytest
 pytest-asyncio

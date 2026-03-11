@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 const WS_URL = `ws://${window.location.hostname}:8000/ws`;
 let ws = null;
 let reconnectTimer = null;
@@ -52,3 +53,11 @@ export function disconnectWebSocket() {
     ws.close();
   }
 }
+=======
+// Optional websocket helper used by live widgets.
+// In this branch it is a safe no-op fallback.
+
+export const onMessage = () => {
+  return () => {};
+};
+>>>>>>> 5d4a632d9c6b4359aef0b8f0263b82ec6e968ba1

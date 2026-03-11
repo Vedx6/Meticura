@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { AlertCircle, ShieldCheck, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, ShieldAlert, ShieldCheck, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
+import RiskHistory from './RiskHistory';
 
 /**
  * RiskBadge — Displays project risk level (RED/YELLOW/GREEN).
@@ -34,6 +35,7 @@ const RiskBadge = () => {
   const [risk, setRisk] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   const fetchRisk = async () => {
     try {
@@ -51,6 +53,29 @@ const RiskBadge = () => {
     fetchRisk();
     const interval = setInterval(fetchRisk, 10000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    let unsubscribe = null;
+
+    const bindSocket = async () => {
+      try {
+        const wsModule = await import('../../services/websocket');
+        if (wsModule?.onMessage) {
+          unsubscribe = wsModule.onMessage('risk_update', (data) => setRisk(data));
+        }
+      } catch {
+        // WebSocket service is optional in this branch.
+      }
+    };
+
+    bindSocket();
+
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
   }, []);
 
   if (loading) {
@@ -71,35 +96,42 @@ const RiskBadge = () => {
   const Icon = style.icon;
 
   return (
-    <div className={`p-6 rounded-2xl border ${style.border} ${style.bg} shadow-sm`}>
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg ${style.badge}`}>
-            <Icon className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <span className="text-sm font-bold uppercase tracking-wider opacity-80">
-              Project Risk
-            </span>
-            <div className={`text-2xl font-black ${style.text}`}>
-              {risk.level}
+    <div>
+      <div className={`p-6 rounded-2xl border ${style.border} ${style.bg} shadow-sm`}>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${style.badge}`}>
+              <Icon className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <span className="text-sm font-bold uppercase tracking-wider opacity-80">Project Risk</span>
+              <div className={`text-2xl font-black ${style.text}`}>{risk.level}</div>
             </div>
           </div>
+          <div className="flex items-center gap-4">
+            <div className={`text-4xl font-black ${style.text} opacity-30`}>{risk.score}</div>
+            <button
+              onClick={() => setShowHistory((v) => !v)}
+              className={`p-2 rounded-lg hover:bg-white/50 ${style.text} transition-colors`}
+              title="View Risk History"
+            >
+              <TrendingUp className="w-5 h-5" />
+            </button>
+          </div>
         </div>
-        <div className={`text-4xl font-black ${style.text} opacity-30`}>
-          {risk.score}
-        </div>
+
+        {risk.reasons.length > 0 && (
+          <div className="mt-3 space-y-1">
+            {risk.reasons.map((reason, i) => (
+              <p key={i} className={`text-xs ${style.text} opacity-80`}>
+                • {reason}
+              </p>
+            ))}
+          </div>
+        )}
       </div>
 
-      {risk.reasons.length > 0 && (
-        <div className="mt-3 space-y-1">
-          {risk.reasons.map((reason, i) => (
-            <p key={i} className={`text-xs ${style.text} opacity-80`}>
-              • {reason}
-            </p>
-          ))}
-        </div>
-      )}
+      {showHistory && <RiskHistory />}
     </div>
   );
 };

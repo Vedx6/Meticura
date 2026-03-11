@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """
 Centralized Database Manager - single Supabase client for the entire app.
 All users import: from Backend.services.db_manager import get_db
@@ -51,3 +52,28 @@ def has_table_columns(db: Client, table: str, required_columns: list[str]) -> bo
     except Exception as e:
         _warn_once(f"Warning: Missing or incompatible schema for '{table}': {e}")
         return False
+=======
+"""Compatibility DB manager wrapper.
+
+Provides get_db() for services that expect USER 1's db_manager module.
+"""
+
+from functools import lru_cache
+
+from .database import SupabaseService
+
+
+@lru_cache(maxsize=1)
+def _service() -> SupabaseService:
+    return SupabaseService()
+
+
+def get_db():
+    service = _service()
+    if not service.client:
+        return None
+    try:
+        return service.get_client()
+    except Exception:
+        return None
+>>>>>>> 5d4a632d9c6b4359aef0b8f0263b82ec6e968ba1
