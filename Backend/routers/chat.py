@@ -83,12 +83,16 @@ async def get_chat_history(
         user_email = current_user.get("email")
         db_session_id = f"{user_email}_{session_id}"
 
-        result = db.get_client().table("chat_history")\
-            .select("*")\
-            .eq("session_id", db_session_id)\
-            .order("created_at")\
-            .execute()
+        try:
+            result = db.get_client().table("chat_history")\
+                .select("*")\
+                .eq("session_id", db_session_id)\
+                .order("created_at")\
+                .execute()
+            return {"messages": result.data}
+        except Exception as table_err:
+            print(f"Table error: {table_err}")
+            return {"messages": []}
             
-        return {"messages": result.data}
     except Exception as e:
         return {"messages": [], "error": str(e)}

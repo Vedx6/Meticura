@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import os
 from dotenv import load_dotenv
-from .routers import chat, webhooks
+from .routers import chat, webhooks, auth
 
 load_dotenv()
 
@@ -21,6 +21,8 @@ app.include_router(chat.router, prefix="/api/v1")
 app.include_router(chat.router)
 app.include_router(webhooks.router, prefix="/api/v1")
 app.include_router(webhooks.router)
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(auth.router)
 
 @app.get("/")
 async def root():

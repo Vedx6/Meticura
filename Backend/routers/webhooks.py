@@ -10,6 +10,38 @@ db = SupabaseService()
 
 GITHUB_WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "")
 
+@router.get("/events")
+async def get_webhook_events(repo: Optional[str] = None):
+    try:
+        if not db.client:
+            return {"events": get_mock_events()}
+            
+        query = db.get_client().table("github_events").select("*").order("created_at", desc=True).limit(10)
+        if repo:
+            query = query.eq("repository", repo)
+            
+        result = query.execute()
+        return {"events": result.data if result.data else get_mock_events()}
+    except Exception as e:
+        print(f"DB Error fetching events: {e}")
+        return {"events": get_mock_events()}
+
+def get_mock_events():
+    return [
+        {
+            "event_type": "push",
+            "repository": "meticura/platform",
+            "created_at": "2026-03-11T10:00:00Z",
+            "payload": {"commits": [{"message": "Initial architectural setup"}]}
+        },
+        {
+            "event_type": "pull_request",
+            "repository": "meticura/backend",
+            "created_at": "2026-03-11T09:45:00Z",
+            "payload": {"pull_request": {"title": "Implement JWT authentication"}}
+        }
+    ]
+
 @router.post("/github")
 async def github_webhook(
     request: Request,
