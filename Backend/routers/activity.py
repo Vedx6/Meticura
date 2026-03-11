@@ -47,6 +47,18 @@ def _get_org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
     return None
 
 
+def _get_org_gitlab_project(org_id: Optional[str]) -> Optional[str]:
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_project").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_project"):
+                return result.data[0]["gitlab_project"]
+        except Exception:
+            pass
+    return None
+
+
 @router.get("/")
 async def get_activity_timeline(
     activity_type: Optional[str] = None,
@@ -115,7 +127,10 @@ async def get_activity_timeline(
     if gitlab_org:
         try:
             gl = GitLabIntegration(base_url=_get_org_gitlab_url(org_id))
-            projects = await gl.get_org_projects(gitlab_org, limit=3)
+            projects = await gl.get_org_projects(
+                gitlab_org, limit=3,
+                project=_get_org_gitlab_project(org_id),
+            )
             for proj in projects[:3]:
                 events = await gl.get_project_events(proj["id"], limit=10)
                 for ev in events:

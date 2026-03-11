@@ -118,6 +118,7 @@ async def join_org(body: JoinOrgRequest, current_user: dict = Depends(get_curren
 class UpdateGitlabGroupRequest(BaseModel):
     gitlab_org: str
     gitlab_url: Optional[str] = None  # Self-hosted GitLab base URL
+    gitlab_project: Optional[str] = None  # Specific repo name, e.g. "my-repo" or leave blank to list all
 
 
 @router.patch("/gitlab-group")
@@ -133,10 +134,12 @@ async def update_gitlab_group(body: UpdateGitlabGroupRequest, current_user: dict
     update_payload: dict = {"gitlab_org": body.gitlab_org.strip()}
     if body.gitlab_url is not None:
         update_payload["gitlab_url"] = body.gitlab_url.strip().rstrip("/") if body.gitlab_url.strip() else None
+    if body.gitlab_project is not None:
+        update_payload["gitlab_project"] = body.gitlab_project.strip() or None
     result = db.table("organizations").update(update_payload).eq("id", org_id).execute()
     if not result.data:
         raise HTTPException(status_code=500, detail="Failed to update GitLab group")
-    return {"gitlab_org": body.gitlab_org.strip(), "gitlab_url": update_payload.get("gitlab_url"), "message": "GitLab settings updated"}
+    return {"gitlab_org": body.gitlab_org.strip(), "gitlab_url": update_payload.get("gitlab_url"), "gitlab_project": update_payload.get("gitlab_project"), "message": "GitLab settings updated"}
 
 
 @router.get("/check-access")

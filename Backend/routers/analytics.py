@@ -43,6 +43,19 @@ def _org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
     return None
 
 
+def _org_gitlab_project(org_id: Optional[str]) -> Optional[str]:
+    """Return the specific repo name/path stored on the org, or None."""
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_project").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_project"):
+                return result.data[0]["gitlab_project"]
+        except Exception:
+            pass
+    return None
+
+
 def _org_members(org_id: Optional[str]) -> List[Dict]:
     db = get_db()
     if not db or not org_id:
@@ -59,13 +72,14 @@ def _org_members(org_id: Optional[str]) -> List[Dict]:
         return []
 
 
-async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: int = 30) -> List[Dict]:
+async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: int = 30,
+                                gitlab_project: Optional[str] = None) -> List[Dict]:
     """Fetch recent events for organisation projects from GitLab."""
     import httpx
 
     events: List[Dict] = []
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=20)
+        projects = await gl.get_org_projects(gitlab_org, limit=20, project=gitlab_project)
         if not projects:
             return events
         async with httpx.AsyncClient(timeout=20.0) as client:
@@ -92,6 +106,7 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
     """High-level stats: commits, MRs, active devs, files changed (last 30 days)."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
     members = _org_members(org_id)
 
     overview = {
@@ -108,7 +123,7 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
     import httpx
 
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=20)
+        projects = await gl.get_org_projects(gitlab_org, limit=20, project=gitlab_project)
         if not projects:
             return overview
 
@@ -160,6 +175,7 @@ async def commit_stats(
     """Commit trend, top contributors, and hotspot files."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     result = {
         "daily_trend": [],
@@ -176,7 +192,7 @@ async def commit_stats(
 
     all_commits: List[Dict] = []
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=10)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
         if projects:
             async with httpx.AsyncClient(timeout=20.0) as client:
                 for proj in projects[:5]:
@@ -260,6 +276,7 @@ async def merge_request_stats(
     """MR trend and action breakdown."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     result = {
         "daily_trend": [],
@@ -275,7 +292,7 @@ async def merge_request_stats(
 
     all_mrs: List[Dict] = []
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=10)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
         if projects:
             async with httpx.AsyncClient(timeout=20.0) as client:
                 for proj in projects[:5]:
@@ -325,6 +342,7 @@ async def developer_velocity(
     """Per-developer commit velocity scores."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     if not gitlab_org:
         return {"developers": []}
@@ -336,7 +354,7 @@ async def developer_velocity(
     author_mrs: Dict[str, int] = defaultdict(int)
 
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=10)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
         if projects:
             async with httpx.AsyncClient(timeout=20.0) as client:
                 for proj in projects[:5]:
@@ -390,6 +408,7 @@ async def code_churn(
     """Daily additions/deletions (code churn)."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     if not gitlab_org:
         return {"daily": [], "total_added": 0, "total_deleted": 0}
@@ -400,7 +419,7 @@ async def code_churn(
     daily_churn: Dict[str, Dict[str, int]] = defaultdict(lambda: {"additions": 0, "deletions": 0})
 
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=10)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
         if projects:
             async with httpx.AsyncClient(timeout=25.0) as client:
                 for proj in projects[:3]:

@@ -314,13 +314,18 @@ class GitLabIntegration:
 
     # ── Org-level: Fetch projects for a GitLab namespace ─────
 
-    async def get_org_projects(self, namespace: str, limit: int = 20) -> List[Dict[str, Any]]:
+    async def get_org_projects(self, namespace: str, limit: int = 20,
+                               project: Optional[str] = None) -> List[Dict[str, Any]]:
         """Fetch projects belonging to a GitLab group/namespace.
 
-        Tries three strategies in order:
-          1. /groups/{namespace}/projects  — real GitLab groups / subgroups
-          2. /users/{username}/projects    — personal namespaces (public profile)
-          3. /projects?search={namespace}  — fallback search by namespace path
+        Works without a token for PUBLIC projects when `project` is given.
+
+        Strategies (in order):
+          0. Direct project path — if `project` is provided or `namespace` contains '/':
+             GET /projects/{encoded_full_path}   (single public project, no token needed)
+          1. GET /groups/{namespace}/projects     (group namespace)
+          2. GET /users/{namespace}/projects      (personal namespace)
+          3. GET /projects?search={namespace}     (search fallback)
         """
         def _shape(p: dict) -> dict:
             return {
@@ -333,11 +338,35 @@ class GitLabIntegration:
                 "star_count": p.get("star_count", 0),
             }
 
-        encoded = namespace.replace("/", "%2F")
-
         # 302 → sign_in redirect means no token or token invalid — fail fast with clear message
         def _is_auth_redirect(resp: httpx.Response) -> bool:
             return resp.status_code in (301, 302, 303) or resp.status_code == 401
+
+        # Strategy 0: direct project path (works for public repos without token)
+        # Build candidate full paths to try directly
+        direct_paths: list[str] = []
+        if project:
+            proj = project.strip().strip("/")
+            direct_paths.append(proj if "/" in proj else f"{namespace}/{proj}")
+        if "/" in namespace:
+            direct_paths.append(namespace)
+
+        if direct_paths:
+            async with httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as direct_client:
+                for full_path in direct_paths:
+                    encoded_path = full_path.replace("/", "%2F")
+                    url0 = f"{self._api_base}/projects/{encoded_path}"
+                    _log.info("GitLab [0] DIRECT url=%s", url0)
+                    r0 = await direct_client.get(url0, headers=self._headers)
+                    _log.info("GitLab [0] DIRECT status=%s body_preview=%.200s", r0.status_code, r0.text)
+                    if r0.status_code == 200:
+                        p = r0.json()
+                        _log.info("GitLab [0] DIRECT found project id=%s name=%s", p.get("id"), p.get("name"))
+                        return [_shape(p)]
+
+        # Normalise namespace for strategies 1-3: strip any repo suffix
+        real_ns = namespace.split("/")[0] if "/" in namespace else namespace
+        encoded = real_ns.replace("/", "%2F")
 
         async with httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as client:
             # ── 1. Group namespace ──────────────────────────

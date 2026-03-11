@@ -20,7 +20,7 @@ def _get_org_info(org_id: str) -> Optional[Dict[str, Any]]:
     if not db or not org_id:
         return None
     try:
-        r = db.table("organizations").select("gitlab_org, gitlab_url").eq("id", org_id).limit(1).execute()
+        r = db.table("organizations").select("gitlab_org, gitlab_url, gitlab_project").eq("id", org_id).limit(1).execute()
         return r.data[0] if r.data else None
     except Exception:
         return None
@@ -95,7 +95,10 @@ async def sync_gitlab_data(current_user: dict = Depends(get_current_user)):
     # ── 1. Org-level: fetch projects from the GitLab group ───
     projects: List[Dict[str, Any]] = []
     if gitlab_org:
-        projects = await gl.get_org_projects(gitlab_org, limit=20)
+        projects = await gl.get_org_projects(
+            gitlab_org, limit=20,
+            project=org_info.get("gitlab_project") if org_info else None,
+        )
         summary["projects"] = len(projects)
 
     # ── 2. Per-project: commits + pipelines ─────────────────
@@ -326,7 +329,10 @@ async def list_org_projects(current_user: dict = Depends(get_current_user)):
     if not gitlab_org:
         return {"projects": []}
     gl = GitLabIntegration(base_url=org_info.get("gitlab_url") if org_info else None)
-    projects = await gl.get_org_projects(gitlab_org, limit=30)
+    projects = await gl.get_org_projects(
+        gitlab_org, limit=30,
+        project=org_info.get("gitlab_project") if org_info else None,
+    )
     return {"projects": projects}
 
 
