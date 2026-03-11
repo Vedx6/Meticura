@@ -2,7 +2,7 @@
 ## AI-Powered Project Risk & Insights Dashboard
 ### Task-Wise Implementation Roadmap
 
-**Version 1.0 | March 2026**
+**Version 1.1 | March 2026** *(Updated to reflect PRD v1.1 & TRD v1.1 — expanded ML model specifications)*
 
 > Reference architecture: [Huly Platform (hcengineering/platform)](https://github.com/hcengineering/platform) — an open-source, all-in-one project management platform built with TypeScript, Svelte, and a modular microservices architecture. Key patterns borrowed: plugin-based extensibility, typed API client layer, service-oriented backend decomposition, monorepo structure with clear separation between models, server-plugins, and services.
 
@@ -10,9 +10,17 @@
 
 ## Overview
 
-This plan breaks the PRD and TRD into **18 discrete, sequentially executable tasks** grouped into four phases. Tasks 1–5 are marked **HIGHER PRIORITY** and must be completed before the first mentoring evaluation.
+This plan breaks the PRD and TRD into **22 discrete, sequentially executable tasks** grouped into four phases. Tasks 1–5 are marked **HIGHER PRIORITY** and must be completed before the first mentoring evaluation.
 
 Each task includes: objective, deliverables, acceptance criteria, technical notes, and dependencies.
+
+### Key Updates from v1.0 → v1.1
+- **ML Model Layer** expanded: 6 dedicated ML models (XGBoost, Random Forest, Logistic Regression, DistilBERT, NetworkX + TF-IDF, weighted scoring)
+- **ML Serving**: FastAPI ML endpoints served inline (no separate model server for v0)
+- **Model Storage**: Serialized `.pkl` / `.pt` files in Supabase Storage
+- **Synthetic Data Bootstrap**: Auto-generated training data for v0 cold start
+- **Model Retraining Pipeline**: Scheduled retraining on sprint/PR/build lifecycle events
+- **New stack additions**: scikit-learn, XGBoost, HuggingFace Transformers, spaCy, NetworkX, joblib
 
 ---
 
@@ -39,11 +47,26 @@ Bootstrap the project skeleton following a modular structure inspired by the Hul
       risk.py
       workload.py
       events.py
+      ml_endpoints.py       # ML model inference API routes
     services/
       __init__.py
       risk_engine.py
       llm_client.py
       db.py
+    ml/
+      __init__.py
+      sprint_delay.py       # XGBoost sprint delay model
+      pr_risk.py            # Random Forest PR risk model
+      cicd_failure.py       # Logistic Regression CI/CD model
+      sentiment.py          # HuggingFace DistilBERT sentiment
+      expertise.py          # NetworkX + TF-IDF expertise graph
+      review_priority.py    # Weighted PR priority scoring
+      training/
+        __init__.py
+        synthetic_data.py   # Synthetic training data generators
+        train_pipeline.py   # Retraining orchestration
+      models/               # Serialized .pkl / .pt model files (gitignored)
+        .gitkeep
     models/
       __init__.py
       schemas.py
@@ -80,7 +103,7 @@ Bootstrap the project skeleton following a modular structure inspired by the Hul
 - [ ] `.env.example` files document all required environment variables
 
 #### Technical Notes (Huly Platform Context)
-The Huly Platform uses a monorepo managed by Rush.js with clear directory separation: `models/` for data schemas, `server-plugins/` for backend logic, `plugins/` for frontend extensions, and `services/` for standalone microservices. We adopt a simplified version of this pattern: `models/schemas.py` for Pydantic models, `routers/` for API endpoints, `services/` for business logic, and `components/` on the frontend.
+The Huly Platform uses a monorepo managed by Rush.js with clear directory separation: `models/` for data schemas, `server-plugins/` for backend logic, `plugins/` for frontend extensions, and `services/` for standalone microservices. We adopt a simplified version of this pattern: `models/schemas.py` for Pydantic models, `routers/` for API endpoints, `services/` for business logic, `ml/` for the ML model layer (training, inference, serialized models), and `components/` on the frontend. ML model files (`.pkl`, `.pt`) are gitignored and stored in Supabase Storage for deployment.
 
 #### Dependencies
 None — this is the foundational task.
@@ -419,25 +442,76 @@ Task 5, Task 6
 
 ---
 
-### Task 10 — Advanced Predictive Risk Engine (ML + Gemini)
+### Task 10 — ML Model Layer Foundation & Synthetic Data Bootstrap
 **Priority:** 🔵 MEDIUM | **Estimate:** —
 
 #### Objective
-Upgrade the rule-based risk engine with NLP sentiment analysis and Gemini-powered contextual reasoning.
+Set up the ML model infrastructure: synthetic data generators for cold-start training, model serialization pipeline, Supabase Storage integration for `.pkl` files, and the shared ML inference API router. This is the foundation all 6 ML models depend on.
 
 #### Deliverables
-- HuggingFace `distilbert-base-uncased-finetuned-sst-2-english` for sentiment scoring on PR descriptions and commit messages
-- Gemini API call for contextual risk reasoning given sprint data
-- PR Risk Prediction: analyze PR metadata (files changed, LOC delta, test coverage)
-- Enhanced `risk_engine.py` combining rule-based + ML scores
+- `Backend/ml/training/synthetic_data.py` — Generators for all training datasets:
+  ```python
+  # Sprint delay training data (200+ synthetic samples)
+  def generate_sprint_training_data(n=300):
+      np.random.seed(42)
+      data = {
+          'total_tasks': np.random.randint(10, 50, n),
+          'blocked_tasks_count': np.random.randint(0, 15, n),
+          'open_prs_count': np.random.randint(0, 20, n),
+          'avg_pr_age_days': np.random.uniform(0, 14, n),
+          'days_remaining_in_sprint': np.random.randint(0, 14, n),
+      }
+      df = pd.DataFrame(data)
+      df['delayed'] = (
+          (df['blocked_tasks_count'] / df['total_tasks'] > 0.25) &
+          (df['days_remaining_in_sprint'] < 3)
+      ).astype(int)
+      return df
+
+  # PR risk training data (500+ synthetic PRs)
+  # CI/CD failure training data (300+ synthetic builds)
+  # Sentiment training data (1000+ labelled messages)
+  ```
+- `Backend/ml/training/train_pipeline.py` — Orchestrator to train all models, serialize to `.pkl`, upload to Supabase Storage
+- `Backend/routers/ml_endpoints.py` — Shared ML API router mounting all model endpoints:
+  - `POST /api/ml/sprint-delay`
+  - `POST /api/ml/pr-risk`
+  - `POST /api/ml/cicd-risk`
+  - `POST /api/ml/sentiment`
+  - `GET /api/ml/reviewer-suggest`
+  - `GET /api/ml/pr-priority`
+  - `POST /api/ml/retrain?model={model_name}`
+- Model storage: serialized files in `Backend/ml/models/` locally, backed by Supabase Storage
+
+#### Synthetic Data Requirements
+
+| Model | Training Data | Min Samples |
+|---|---|---|
+| Sprint Delay | Historical sprint records + synthetic | 200 sprints |
+| PR Risk | Merged PR metadata + post-merge bug count | 500 PRs |
+| CI/CD Failure | Build history + commit metadata | 300 builds |
+| Sentiment | Labelled Slack/Jira messages | 1000 messages |
+| Expertise Map | Commit + PR history | All available |
+
+#### Model Retraining Schedule
+
+| Trigger | Action |
+|---|---|
+| Every sprint completion | Retrain sprint delay model with new data point |
+| Every 50 PR merges | Retrain PR risk model |
+| Every 20 builds | Retrain CI/CD failure model |
+| On demand via API | `POST /api/ml/retrain?model=sprint_delay` |
 
 #### Acceptance Criteria
-- [ ] Each PR gets an individual risk score based on metadata + sentiment
-- [ ] Sprint-level risk combines rule-based thresholds with ML signals
-- [ ] High-risk PRs highlighted for review before merge
+- [ ] Synthetic data generators produce valid, labelled datasets for all models
+- [ ] Training pipeline trains, serializes, and stores models end-to-end
+- [ ] ML API router operational with health check endpoint
+- [ ] Model files stored in Supabase Storage and loadable on backend startup
+- [ ] `POST /api/ml/retrain` triggers retraining for specified model
+- [ ] All serialized model files gitignored (only in Supabase Storage)
 
 #### Dependencies
-Task 4 (v0 risk engine), Task 6 (live data integration)
+Task 5 (Supabase DB), Task 9 (Full CRUD for training data sources)
 
 ---
 
@@ -502,7 +576,7 @@ Move the AI assistant from reactive Q&A to proactive recommendations. The system
 - [ ] At least 3 recommendation types functional
 
 #### Dependencies
-Task 7 (AI + live context), Task 10 (advanced risk)
+Task 7 (AI + live context), Task 15 (Sprint Delay model), Task 16 (PR Risk model)
 
 ---
 
@@ -527,47 +601,288 @@ Task 3 (event feed), Task 6 (live risk)
 
 ---
 
-## Phase 3 — Intelligence Layer (Tasks 15–18)
+## Phase 3 — ML Intelligence Layer (Tasks 15–22)
 
-> **Goal:** Build advanced intelligence features: CI/CD forecasting, expertise mapping, cross-project risk, and AI retrospectives.
+> **Goal:** Build and deploy the 6 ML models specified in the TRD: sprint delay prediction, PR risk scoring, CI/CD failure forecasting, sentiment analysis, developer expertise mapping, and smart review prioritization. Each model is a dedicated task with its own training, inference, and API contract.
 
 ---
 
-### Task 15 — CI/CD Failure Forecasting
+### Task 15 — Sprint Delay Prediction Model (XGBoost)
 **Priority:** 🔵 MEDIUM | **Estimate:** —
 
 #### Objective
-Analyze historical build results alongside commit-level signals to predict build failure probability.
+Train an XGBoost classifier on sprint history data to predict whether the current sprint will be delayed before it happens.
+
+#### Model Specification
+- **Algorithm:** `xgboost.XGBClassifier` (n_estimators=100, max_depth=4, learning_rate=0.1)
+- **Threshold:** probability > 0.65 → predict delay
+
+#### Input Features
+
+| Feature | Type | Source |
+|---|---|---|
+| `total_tasks` | int | Supabase tasks table |
+| `blocked_tasks_count` | int | Supabase tasks table |
+| `open_prs_count` | int | GitHub API |
+| `avg_pr_age_days` | float | GitHub API |
+| `team_size` | int | Workload table |
+| `tasks_completed_pct` | float | Computed |
+| `prev_sprint_delay_flag` | bool | Historical data |
+| `days_remaining_in_sprint` | int | Sprint metadata |
+| `blocker_rate` | float | blocked / total |
 
 #### Deliverables
-- `Backend/services/cicd_forecaster.py` — Logistic Regression model (scikit-learn)
-- Features: `files_changed_count`, `dependency_updates_count`, `test_file_modification_ratio`, `historical_failure_rate`, `config_files_changed`, `contributor_experience_score`
-- `GET /api/builds/forecast` — returns failure probability per upcoming build
-- Alert threshold: probability > 0.7 → HIGH risk notification
+- `Backend/ml/sprint_delay.py`:
+  ```python
+  from xgboost import XGBClassifier
+  import joblib
+
+  model = XGBClassifier(n_estimators=100, max_depth=4, learning_rate=0.1)
+  model.fit(X_train, y_train)
+  joblib.dump(model, 'ml/models/sprint_delay_model.pkl')
+
+  def predict_sprint_delay(features: dict) -> dict:
+      model = joblib.load('ml/models/sprint_delay_model.pkl')
+      X = pd.DataFrame([features])
+      prob = model.predict_proba(X)[0][1]
+      return {"delayed": prob > 0.65, "probability": round(prob, 2)}
+  ```
+- Serialized model: `sprint_delay_model.pkl`
+
+#### API Contract
+```
+POST /api/ml/sprint-delay
+Body: { "sprint_id": "string" }
+Response: { "delayed": true, "probability": 0.82, "top_risk_factors": ["high_blocker_rate", "low_days_remaining"] }
+```
+
+#### Acceptance Criteria
+- [ ] Model trained on 200+ synthetic sprint records
+- [ ] Predicts delay with >75% accuracy on synthetic test set
+- [ ] `top_risk_factors` returned from feature importance
+- [ ] Auto-retrains on each sprint completion
+- [ ] Prediction available on dashboard sprint view
+
+#### Dependencies
+Task 10 (ML foundation), Task 9 (full data)
+
+---
+
+### Task 16 — PR Risk Prediction Model (Random Forest)
+**Priority:** 🔵 MEDIUM | **Estimate:** —
+
+#### Objective
+Score every pull request with a risk level (HIGH/MEDIUM/LOW) before it is merged using a Random Forest classifier, with a rule-based fallback for cold-start.
+
+#### Model Specification
+- **Algorithm:** `sklearn.ensemble.RandomForestClassifier`
+- **Fallback:** Rule-based scoring when model unavailable
+
+#### Input Features
+
+| Feature | Type | Source |
+|---|---|---|
+| `files_changed` | int | GitHub PR API |
+| `lines_added` | int | GitHub PR API |
+| `lines_deleted` | int | GitHub PR API |
+| `test_files_changed` | bool | GitHub PR API |
+| `has_dependency_update` | bool | Detect package.json / requirements.txt changes |
+| `pr_age_days` | float | GitHub PR API |
+| `open_review_comments` | int | GitHub PR API |
+| `contributor_commit_count` | int | GitHub contributor stats |
+| `target_branch` | categorical | main=2, develop=1, feature=0 |
+| `linked_issues_count` | int | GitHub PR body parsing |
+
+#### Deliverables
+- `Backend/ml/pr_risk.py`:
+  ```python
+  # Rule-based fallback (v0)
+  def rule_based_pr_risk(pr: dict) -> str:
+      score = 0
+      if pr['files_changed'] > 20: score += 30
+      if pr['lines_added'] > 500: score += 20
+      if not pr['test_files_changed']: score += 25
+      if pr['has_dependency_update']: score += 15
+      if pr['pr_age_days'] > 7: score += 10
+      if score >= 60: return "HIGH"
+      elif score >= 30: return "MEDIUM"
+      return "LOW"
+  ```
+- Random Forest model trained on 500+ PR samples
+- Serialized model: `pr_risk_model.pkl`
+
+#### API Contract
+```
+POST /api/ml/pr-risk
+Body: { "pr_number": 42, "repo": "my-repo" }
+Response: { "risk": "HIGH", "score": 78, "reasons": ["20+ files changed", "no test files modified"], "reviewer_suggestion": "alice" }
+```
+
+#### Acceptance Criteria
+- [ ] Every PR gets an individual risk score (HIGH/MEDIUM/LOW)
+- [ ] Rule-based fallback works when ML model is unavailable
+- [ ] High-risk PRs highlighted for review before merge
+- [ ] Retrains every 50 PR merges
+- [ ] Reviewer suggestion included in response (from expertise model if available)
+
+#### Dependencies
+Task 10 (ML foundation), Task 3 (GitHub events for PR data)
+
+---
+
+### Task 17 — CI/CD Failure Forecasting Model (Logistic Regression)
+**Priority:** 🔵 MEDIUM | **Estimate:** —
+
+#### Objective
+Predict whether an upcoming build will fail before it runs, using historical build results and commit-level signals.
+
+#### Model Specification
+- **Algorithm:** `sklearn.linear_model.LogisticRegression` (max_iter=500)
+- **Scaler:** `sklearn.preprocessing.StandardScaler`
+- **Threshold:** probability > 0.7 → HIGH risk, alert before triggering pipeline
+
+#### Input Features
+
+| Feature | Type | Source |
+|---|---|---|
+| `files_changed_count` | int | GitHub commit API |
+| `dependency_updates_count` | int | Diff parser |
+| `test_file_modification_ratio` | float | files_changed / total |
+| `config_files_changed` | bool | .yml, .env, Dockerfile detected |
+| `historical_failure_rate` | float | Last 10 builds pass/fail ratio |
+| `contributor_experience_score` | float | Commit count normalized 0–1 |
+| `time_since_last_green_build` | int | Hours since last passing build |
+
+#### Deliverables
+- `Backend/ml/cicd_failure.py`:
+  ```python
+  from sklearn.linear_model import LogisticRegression
+  from sklearn.preprocessing import StandardScaler
+  import joblib
+
+  scaler = StandardScaler()
+  X_scaled = scaler.fit_transform(X_train)
+  model = LogisticRegression(max_iter=500)
+  model.fit(X_scaled, y_train)
+
+  joblib.dump(model, 'ml/models/cicd_failure_model.pkl')
+  joblib.dump(scaler, 'ml/models/cicd_scaler.pkl')
+  ```
+- Serialized models: `cicd_failure_model.pkl` + `cicd_scaler.pkl`
+
+#### API Contract
+```
+POST /api/ml/cicd-risk
+Body: { "commit_sha": "abc123", "repo": "my-repo" }
+Response: { "will_fail": true, "probability": 0.78, "risk_signals": ["config_files_changed", "high_historical_failure_rate"] }
+```
 
 #### Acceptance Criteria
 - [ ] Failure probability score generated per build
-- [ ] High-risk builds flagged before pipeline trigger
-- [ ] Model retrained on new build results periodically
+- [ ] High-risk builds (>0.7) flagged before pipeline trigger
+- [ ] Alert notification surfaced on dashboard
+- [ ] Retrains every 20 builds
+- [ ] Scaler and model persisted together
 
 #### Dependencies
-Task 3 (GitHub events for commit data), Task 9 (full data persistence)
+Task 10 (ML foundation), Task 3 (GitHub events for commit data), Task 9 (persistence)
 
 ---
 
-### Task 16 — Developer Expertise Mapping
+### Task 18 — Sentiment Analysis Pipeline (HuggingFace DistilBERT)
 **Priority:** 🔵 MEDIUM | **Estimate:** —
 
 #### Objective
-Build a knowledge map from commit history, PR ownership, code reviews, and bug fixes to auto-recommend reviewers and debug experts.
+Detect team stress, hidden blockers, and urgency signals from Slack messages, Jira comments, and PR review comments using a HuggingFace sentiment analysis pipeline.
+
+#### Model Specification
+- **Model:** `distilbert-base-uncased-finetuned-sst-2-english` (HuggingFace Transformers)
+- **Keyword Detectors:** Blocker and urgency keyword matching
 
 #### Deliverables
-- `Backend/services/expertise_mapper.py` — scoring engine
-- `GET /api/experts?module={module}` — top contributors for a module
-- Auto-suggest reviewers per PR based on expertise scores
-- Expertise visualization on team dashboard
+- `Backend/ml/sentiment.py`:
+  ```python
+  from transformers import pipeline
+
+  sentiment_pipeline = pipeline(
+      "sentiment-analysis",
+      model="distilbert-base-uncased-finetuned-sst-2-english"
+  )
+
+  BLOCKER_KEYWORDS = ["blocked", "stuck", "can't proceed", "waiting on", "dependency"]
+  URGENCY_KEYWORDS = ["urgent", "asap", "deadline", "critical", "breaking"]
+
+  def analyse_message(text: str) -> dict:
+      result = sentiment_pipeline(text[:512])[0]
+      return {
+          "sentiment": result["label"],       # POSITIVE / NEGATIVE
+          "confidence": result["score"],
+          "is_blocker": any(kw in text.lower() for kw in BLOCKER_KEYWORDS),
+          "urgency": any(kw in text.lower() for kw in URGENCY_KEYWORDS)
+      }
+  ```
+- Integration with Slack webhook (Task 11) and Jira webhook (Task 12) pipelines
 
 #### API Contract
+```
+POST /api/ml/sentiment
+Body: { "text": "I'm stuck on the auth module, waiting on API keys", "source": "slack" }
+Response: { "sentiment": "NEGATIVE", "confidence": 0.94, "is_blocker": true, "urgency": false }
+```
+
+#### Acceptance Criteria
+- [ ] Sentiment analysis runs on Slack messages, Jira comments, and PR comments
+- [ ] Blocker keywords detected and flagged
+- [ ] Urgency signals detected and flagged
+- [ ] Results surfaced in AI Insights Feed alongside event source
+- [ ] Pipeline loads DistilBERT model on first call, caches thereafter
+
+#### Dependencies
+Task 10 (ML foundation), Task 11 (Slack events), Task 12 (Jira events)
+
+---
+
+### Task 19 — Developer Expertise Mapping (NetworkX + TF-IDF)
+**Priority:** 🔵 MEDIUM | **Estimate:** —
+
+#### Objective
+Build a knowledge graph from contribution history using TF-IDF on commit messages and module ownership scoring via NetworkX to auto-recommend the best reviewer for each PR.
+
+#### Model Specification
+- **Graph:** `networkx.DiGraph` — edges from author → module, weight = commit count
+- **Text Similarity:** `sklearn.feature_extraction.text.TfidfVectorizer` + `cosine_similarity`
+
+#### Deliverables
+- `Backend/ml/expertise.py`:
+  ```python
+  from sklearn.feature_extraction.text import TfidfVectorizer
+  import networkx as nx
+
+  def build_expertise_graph(commits: list) -> nx.DiGraph:
+      G = nx.DiGraph()
+      for commit in commits:
+          author = commit['author']
+          for file in commit['files_changed']:
+              module = extract_module(file)
+              if G.has_edge(author, module):
+                  G[author][module]['weight'] += 1
+              else:
+                  G.add_edge(author, module, weight=1)
+      return G
+
+  def recommend_reviewer(pr_files: list, graph: nx.DiGraph) -> str:
+      modules = [extract_module(f) for f in pr_files]
+      scores = {}
+      for author in graph.nodes():
+          score = sum(
+              graph[author].get(m, {}).get('weight', 0)
+              for m in modules if graph.has_edge(author, m)
+          )
+          scores[author] = score
+      return max(scores, key=scores.get)
+  ```
+
+#### API Contracts
 ```
 GET /api/experts?module=auth
 Response: {
@@ -576,19 +891,75 @@ Response: {
     { "username": "alice", "commits": 42, "pr_reviews": 15, "bug_fixes": 8, "score": 95 }
   ]
 }
+
+GET /api/ml/reviewer-suggest?pr_number=42&repo=my-repo
+Response: { "suggested_reviewer": "alice", "confidence_score": 0.87, "expertise_modules": ["auth", "middleware"] }
 ```
 
 #### Acceptance Criteria
-- [ ] Expertise scores computed from real commit/PR data
+- [ ] Expertise graph built from real commit/PR data
 - [ ] Reviewer auto-suggestion functional on PR creation
-- [ ] Module-level expertise queryable
+- [ ] Module-level expertise queryable via API
+- [ ] Graph updates incrementally as new commits arrive
+- [ ] Expertise visualization available on team dashboard
 
 #### Dependencies
-Task 3 (GitHub data), Task 9 (persistence)
+Task 10 (ML foundation), Task 3 (GitHub data), Task 9 (persistence)
 
 ---
 
-### Task 17 — Cross-Project Dependency Risk Detection
+### Task 20 — Smart Review Prioritization (Weighted Scoring)
+**Priority:** 🔵 MEDIUM | **Estimate:** —
+
+#### Objective
+Rank open PRs by urgency using a weighted scoring formula so the most critical reviews are surfaced first. No ML training required — rule-based v0 with ML risk score integration.
+
+#### Scoring Formula
+```python
+def compute_pr_priority_score(pr: dict) -> float:
+    score = 0.0
+    # Age factor — older PRs score higher
+    score += min(pr['age_days'] * 2, 30)
+    # Size factor — larger changes are higher risk
+    score += min(pr['lines_changed'] / 50, 20)
+    # Dependent tasks blocked by this PR
+    score += pr['blocked_tasks_count'] * 10
+    # Review assignment — unassigned PRs penalised
+    if not pr['has_reviewer']: score += 15
+    # Target branch — merging to main is higher priority
+    if pr['target_branch'] == 'main': score += 10
+    # ML risk score from PR Risk Model (Task 16)
+    score += pr.get('ml_risk_score', 0) * 0.25
+    return round(score, 2)
+```
+
+#### Deliverables
+- `Backend/ml/review_priority.py` — Weighted scoring engine
+- Integration with PR Risk Model (Task 16) for `ml_risk_score` input
+- Frontend PR review queue sorted by priority score
+
+#### API Contract
+```
+GET /api/ml/pr-priority?repo=my-repo
+Response: [
+  { "pr_number": 42, "title": "Add auth middleware", "priority_score": 78.5, "risk_level": "HIGH", "recommended_action": "Review immediately — blocks 3 tasks" },
+  { "pr_number": 38, "title": "Update README", "priority_score": 12.0, "risk_level": "LOW", "recommended_action": "Low priority — no blocked tasks" }
+]
+```
+
+#### Acceptance Criteria
+- [ ] PRs ranked by computed priority score
+- [ ] ML risk score from Task 16 integrated when available
+- [ ] Most urgent PRs surfaced at top of review queue on dashboard
+- [ ] Priority recalculates when new PRs arrive or data changes
+- [ ] Recommended action string generated for each PR
+
+#### Dependencies
+Task 10 (ML foundation), Task 16 (PR risk model), Task 3 (GitHub PR data)
+
+---
+
+### Task 21 — Cross-Project Dependency Risk Detection
 **Priority:** 🔵 MEDIUM | **Estimate:** —
 
 #### Objective
@@ -610,11 +981,11 @@ Task 9 (full CRUD), Task 12 (Jira integration for cross-project tickets)
 
 ---
 
-### Task 18 — AI Sprint Retrospectives & Smart Review Prioritization
+### Task 22 — AI Sprint Retrospectives
 **Priority:** 🔵 MEDIUM | **Estimate:** —
 
 #### Objective
-Auto-generate sprint retrospectives from activity data and implement smart PR review prioritization.
+Auto-generate sprint retrospectives from activity data using Gemini API with real sprint context.
 
 #### Deliverables
 **Retrospectives:**
@@ -622,19 +993,14 @@ Auto-generate sprint retrospectives from activity data and implement smart PR re
 - Sections: accomplishments, blockers, inefficiencies, improvement suggestions
 - Generated via Gemini using sprint activity as context
 
-**Review Prioritization:**
-- `GET /api/reviews/prioritized` — PRs ranked by urgency
-- Priority score factors: PR age, code change size, dependent tasks, review assignment status
-- Most urgent PRs surfaced at top of review queue
-
 #### Acceptance Criteria
 - [ ] Sprint retrospective generated from real sprint data
 - [ ] Structured sections with actionable insights
-- [ ] PR priority queue reduces review bottlenecks
-- [ ] Both features accessible from the dashboard
+- [ ] Accessible from the dashboard sprint view
+- [ ] References actual tasks, PRs, and blockers from the sprint
 
 #### Dependencies
-Task 7 (AI + context), Task 9 (full data), Task 10 (advanced risk)
+Task 7 (AI + context), Task 9 (full data), Task 15 (sprint delay insights)
 
 ---
 
@@ -643,27 +1009,46 @@ Task 7 (AI + context), Task 9 (full data), Task 10 (advanced risk)
 ```
 Task 1 (Scaffolding)
   ├── Task 2 (LLM Chat)
-  │     └── Task 7 (AI + Live Context) ──────┐
-  ├── Task 3 (GitHub Webhook)                 │
-  │     ├── Task 11 (Slack)                   │
-  │     ├── Task 12 (Jira)                    │
-  │     ├── Task 14 (WebSocket)               │
-  │     ├── Task 15 (CI/CD Forecast)          │
-  │     └── Task 16 (Expertise Mapping)       │
-  ├── Task 4 (Risk Engine v0)                 │
-  │     └── Task 10 (Advanced Risk ML) ───────┤
-  └── Task 5 (Supabase DB)                    │
-        ├── Task 6 (Risk + Live DB)           │
-        │     └── Task 14 (WebSocket)         │
-        └── Task 9 (Full CRUD) ───────────────┤
-              ├── Task 15 (CI/CD Forecast)    │
-              ├── Task 16 (Expertise)         │
-              └── Task 17 (Dependencies)      │
-                                              │
-  Task 8 (Git Tag v0.1) ← Task 2 + Task 4    │
-  Task 13 (Recommendations) ← Task 7 + Task 10
-  Task 18 (Retros + Reviews) ← Task 7 + Task 9 + Task 10
+  │     └── Task 7 (AI + Live Context) ──────────────────┐
+  ├── Task 3 (GitHub Webhook)                              │
+  │     ├── Task 11 (Slack)                                │
+  │     ├── Task 12 (Jira)                                 │
+  │     ├── Task 14 (WebSocket)                            │
+  │     ├── Task 16 (PR Risk Model) ─── Task 20 (Review Prioritization)
+  │     ├── Task 17 (CI/CD Failure Model)                  │
+  │     └── Task 19 (Expertise Mapping)                    │
+  ├── Task 4 (Risk Engine v0)                              │
+  └── Task 5 (Supabase DB)                                 │
+        ├── Task 6 (Risk + Live DB)                        │
+        │     └── Task 14 (WebSocket)                      │
+        └── Task 9 (Full CRUD) ────────────────────────────┤
+              └── Task 10 (ML Foundation) ─────────────────┤
+                    ├── Task 15 (Sprint Delay — XGBoost)   │
+                    ├── Task 16 (PR Risk — Random Forest)  │
+                    ├── Task 17 (CI/CD — Logistic Reg.)    │
+                    ├── Task 18 (Sentiment — DistilBERT)   │
+                    ├── Task 19 (Expertise — NetworkX)     │
+                    └── Task 20 (Review Priority — Weighted)
+                                                           │
+  Task 8 (Git Tag v0.1) ← Task 2 + Task 4                 │
+  Task 13 (Recommendations) ← Task 7 + Task 15 + Task 16  │
+  Task 18 (Sentiment) ← Task 10 + Task 11 + Task 12       │
+  Task 21 (Dependency Risk) ← Task 9 + Task 12            │
+  Task 22 (Retros) ← Task 7 + Task 9 + Task 15
 ```
+
+---
+
+## ML Model Summary
+
+| Task | Model | Algorithm | Input Source | API Endpoint |
+|------|-------|-----------|-------------|--------------|
+| 15 | Sprint Delay Prediction | XGBoost Classifier | Supabase + GitHub | `POST /api/ml/sprint-delay` |
+| 16 | PR Risk Scoring | Random Forest | GitHub PR API | `POST /api/ml/pr-risk` |
+| 17 | CI/CD Failure Forecast | Logistic Regression | GitHub + Build history | `POST /api/ml/cicd-risk` |
+| 18 | Sentiment Analysis | DistilBERT (HuggingFace) | Slack / Jira / PR comments | `POST /api/ml/sentiment` |
+| 19 | Expertise Mapping | NetworkX + TF-IDF | Commit history | `GET /api/ml/reviewer-suggest` |
+| 20 | Review Prioritization | Weighted Scoring (rule-based) | PR metadata + ML risk | `GET /api/ml/pr-priority` |
 
 ---
 
@@ -674,7 +1059,7 @@ Task 1 (Scaffolding)
 | 🔴 **HIGHER** | 1, 2, 3, 4, 5 | Phase 0 — Demo Ready |
 | 🟠 **HIGH** | 6, 7, 8 | Phase 1 — Release & Integration |
 | 🔵 **MEDIUM** | 9, 10, 11, 12, 13, 14 | Phase 2 — Extended Features |
-| 🔵 **MEDIUM** | 15, 16, 17, 18 | Phase 3 — Intelligence Layer |
+| 🔵 **MEDIUM** | 15, 16, 17, 18, 19, 20, 21, 22 | Phase 3 — ML Intelligence Layer |
 
 ---
 
@@ -688,6 +1073,26 @@ Task 1 (Scaffolding)
 | `SUPABASE_ANON_KEY` | Backend — database client | Supabase project settings |
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend — RLS bypass (server only) | Supabase project settings |
 | `VITE_API_BASE_URL` | Frontend — API base URL | Local: `http://localhost:8000` |
+
+---
+
+## Tech Stack Reference
+
+| Category | Technology |
+|----------|-----------|
+| Frontend | React + Vite + Tailwind CSS |
+| Backend API | FastAPI (Python) |
+| Database | Supabase (PostgreSQL, free tier) |
+| AI / LLM | Google Gemini API |
+| ML — Classification | scikit-learn, XGBoost |
+| ML — NLP | HuggingFace Transformers (DistilBERT), spaCy |
+| ML — Graph Analysis | NetworkX, TF-IDF (scikit-learn) |
+| ML — Serialization | joblib (.pkl files) |
+| ML — Serving | FastAPI inline endpoints (no separate model server) |
+| Model Storage | Supabase Storage (.pkl / .pt files) |
+| Event Ingestion | GitHub Webhooks, Slack Events API, Jira Webhooks |
+| Version Control | GitLab (with tagged releases) |
+| Deployment | Local (demo) + cloud-ready (Render / Railway) |
 
 ---
 
@@ -714,6 +1119,10 @@ refactor: <code restructure>       # No behavior change
 | API Routes | Integration tests | pytest + httpx | All endpoints |
 | Webhook Handler | Integration test (mock payloads) | pytest | push + PR events |
 | LLM Integration | Mock API test | pytest + respx | Response parsing |
+| ML Models | Unit tests (predict, train, serialize) | pytest | All 6 models |
+| ML Synthetic Data | Validation tests | pytest | Data shape, labels, distributions |
+| ML API Endpoints | Integration tests | pytest + httpx | All /api/ml/* routes |
+| Sentiment Pipeline | Mock HuggingFace test | pytest | Blocker + urgency detection |
 | Frontend Components | Component tests | Vitest | Chat, RiskBadge, Feed |
 | E2E | Smoke tests | Playwright | Happy path flows |
 
@@ -727,7 +1136,9 @@ refactor: <code restructure>       # No behavior change
 - [ ] FastAPI CORS restricted to frontend origin in production
 - [ ] Rate limiting on `/api/chat` to prevent LLM cost overrun
 - [ ] No secrets in frontend bundle (`VITE_` prefix only for safe values)
+- [ ] ML model files (`.pkl`, `.pt`) never committed to version control
+- [ ] Serialized models loaded only from trusted sources (Supabase Storage)
 
 ---
 
-*Generated from PRD v1.0 and TRD v1.0 with architectural patterns referenced from [Huly Platform](https://github.com/hcengineering/platform).*
+*Generated from PRD v1.1 and TRD v1.1 with architectural patterns referenced from [Huly Platform](https://github.com/hcengineering/platform). Updated to include full ML model layer specifications: XGBoost, Random Forest, Logistic Regression, DistilBERT, NetworkX + TF-IDF, and weighted scoring.*

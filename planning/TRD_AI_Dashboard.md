@@ -17,7 +17,9 @@ This document defines the architecture, stack decisions, API contracts, data mod
 | Database | Supabase (PostgreSQL, free tier) |
 | AI / LLM | Google Gemini API or OpenAI GPT-4o-mini (free tier) |
 | Event Ingestion | GitHub Webhooks, Slack Events API, Jira Webhooks |
-| ML / NLP | Gemini API + open-source HuggingFace models |
+| ML / NLP | scikit-learn, HuggingFace Transformers, spaCy, XGBoost |
+| ML Serving | FastAPI ML endpoints (inline, no separate model server for v0) |
+| Model Storage | Supabase Storage (serialized .pkl / .pt model files) |
 | Version Control | GitLab (with tagged releases) |
 | Deployment Target | Local (demo) + cloud-ready (Render / Railway) |
 
@@ -43,10 +45,20 @@ The system follows a three-tier architecture:
 [FastAPI Backend]
     |-- /api/chat         --> [Gemini API / OpenAI]
     |-- /api/risk         --> [Risk Engine (in-process)]
+    |-- /api/ml/*         --> [ML Model Layer]
     |-- /api/workload     --> [Supabase PostgreSQL]
     |-- /webhook/github   --> [GitHub Webhook Receiver]
 
+[ML Model Layer]
+    |-- sprint_delay_model.pkl     (XGBoost Classifier)
+    |-- pr_risk_model.pkl          (Random Forest)
+    |-- cicd_failure_model.pkl     (Logistic Regression)
+    |-- sentiment_pipeline         (HuggingFace DistilBERT)
+    |-- expertise_graph            (NetworkX + TF-IDF)
+
 [GitHub]  --push/PR events--> /webhook/github --> [In-Memory Event Store]
+[Slack]   --messages------->  /webhook/slack  --> [DB + Sentiment Pipeline]
+[Jira]    --ticket events-->  /webhook/jira   --> [DB + Blocker Detector]
 ```
 
 ---
@@ -302,14 +314,308 @@ project/
     .env                 # API keys (gitignored)
 ```
 
-### 4.2 ML/NLP Pipeline (Phase 2)
+### 4.2 ML Model Specifications
 
-- Use HuggingFace transformers for sentiment analysis on PR descriptions and commit messages
-- Integrate Gemini API for advanced contextual risk reasoning
-- Model: `distilbert-base-uncased-finetuned-sst-2-english` for quick sentiment scoring
-- PR metadata features: file count changed, LOC delta, contributor seniority score, test coverage delta
+---
 
-### 4.3 Real-Time Architecture (Phase 2)
+#### 4.2.1 Sprint Delay Prediction Model
+**Purpose:** Predict whether the current sprint will be delayed before it happens.
+
+**Model:** XGBoost Classifier (`xgboost.XGBClassifier`)
+
+**Input Features:**
+
+| Feature | Type | Source |
+|---|---|---|
+| `total_tasks` | int | Supabase tasks table |
+| `blocked_tasks_count` | int | Supabase tasks table |
+| `open_prs_count` | int | GitHub API |
+| `avg_pr_age_days` | float | GitHub API |
+| `team_size` | int | Workload table |
+| `tasks_completed_pct` | float | Computed |
+| `prev_sprint_delay_flag` | bool | Historical data |
+| `days_remaining_in_sprint` | int | Sprint metadata |
+| `blocker_rate` | float | blocked / total |
+
+**Output:** `{ "delayed": true/false, "probability": 0.82, "confidence": "HIGH" }`
+
+**Training Data:** Historical sprint records (seed with 200+ synthetic samples for v0)
+
+**Threshold:** probability > 0.65 → predict delay
+
+```python
+from xgboost import XGBClassifier
+import joblib
+
+model = XGBClassifier(n_estimators=100, max_depth=4, learning_rate=0.1)
+model.fit(X_train, y_train)
+joblib.dump(model, 'models/sprint_delay_model.pkl')
+
+# Inference
+def predict_sprint_delay(features: dict) -> dict:
+    model = joblib.load('models/sprint_delay_model.pkl')
+    X = pd.DataFrame([features])
+    prob = model.predict_proba(X)[0][1]
+    return {"delayed": prob > 0.65, "probability": round(prob, 2)}
+```
+
+**API Endpoint:**
+```
+POST /api/ml/sprint-delay
+Body: { sprint_id: string }
+Response: { delayed: bool, probability: float, top_risk_factors: string[] }
+```
+
+---
+
+#### 4.2.2 PR Risk Prediction Model
+**Purpose:** Score every pull request with a risk level before it is merged.
+
+**Model:** Random Forest Classifier (`sklearn.ensemble.RandomForestClassifier`)
+
+**Input Features:**
+
+| Feature | Type | Source |
+|---|---|---|
+| `files_changed` | int | GitHub PR API |
+| `lines_added` | int | GitHub PR API |
+| `lines_deleted` | int | GitHub PR API |
+| `test_files_changed` | bool | GitHub PR API |
+| `has_dependency_update` | bool | Detect package.json / requirements.txt changes |
+| `pr_age_days` | float | GitHub PR API |
+| `open_review_comments` | int | GitHub PR API |
+| `contributor_commit_count` | int | GitHub contributor stats |
+| `target_branch` | categorical | main=2, develop=1, feature=0 |
+| `linked_issues_count` | int | GitHub PR body parsing |
+
+**Output:** `{ "risk": "HIGH"/"MEDIUM"/"LOW", "score": 0-100, "reasons": [...] }`
+
+**Risk Rules (v0 hard-coded fallback):**
+```python
+def rule_based_pr_risk(pr: dict) -> str:
+    score = 0
+    if pr['files_changed'] > 20: score += 30
+    if pr['lines_added'] > 500: score += 20
+    if not pr['test_files_changed']: score += 25
+    if pr['has_dependency_update']: score += 15
+    if pr['pr_age_days'] > 7: score += 10
+    if score >= 60: return "HIGH"
+    elif score >= 30: return "MEDIUM"
+    return "LOW"
+```
+
+**API Endpoint:**
+```
+POST /api/ml/pr-risk
+Body: { pr_number: int, repo: string }
+Response: { risk: string, score: int, reasons: string[], reviewer_suggestion: string }
+```
+
+---
+
+#### 4.2.3 CI/CD Failure Forecasting Model
+**Purpose:** Predict whether an upcoming build will fail before it runs.
+
+**Model:** Logistic Regression (`sklearn.linear_model.LogisticRegression`)
+
+**Input Features:**
+
+| Feature | Type | Source |
+|---|---|---|
+| `files_changed_count` | int | GitHub commit API |
+| `dependency_updates_count` | int | Diff parser |
+| `test_file_modification_ratio` | float | files_changed / total |
+| `config_files_changed` | bool | .yml, .env, Dockerfile detected |
+| `historical_failure_rate` | float | Last 10 builds pass/fail ratio |
+| `contributor_experience_score` | float | Commit count normalized 0–1 |
+| `time_since_last_green_build` | int | Hours since last passing build |
+
+**Output:** `{ "will_fail": true/false, "probability": 0.78 }`
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+import joblib
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X_train)
+model = LogisticRegression(max_iter=500)
+model.fit(X_scaled, y_train)
+
+joblib.dump(model, 'models/cicd_failure_model.pkl')
+joblib.dump(scaler, 'models/cicd_scaler.pkl')
+```
+
+**API Endpoint:**
+```
+POST /api/ml/cicd-risk
+Body: { commit_sha: string, repo: string }
+Response: { will_fail: bool, probability: float, risk_signals: string[] }
+```
+
+---
+
+#### 4.2.4 Sentiment Analysis — Slack & Jira NLP
+**Purpose:** Detect team stress, hidden blockers, and misalignment from communication channels.
+
+**Model:** HuggingFace `distilbert-base-uncased-finetuned-sst-2-english`
+
+```python
+from transformers import pipeline
+
+sentiment_pipeline = pipeline(
+    "sentiment-analysis",
+    model="distilbert-base-uncased-finetuned-sst-2-english"
+)
+
+def analyse_message(text: str) -> dict:
+    result = sentiment_pipeline(text[:512])[0]
+    return {
+        "sentiment": result["label"],       # POSITIVE / NEGATIVE
+        "confidence": result["score"],
+        "is_blocker": detect_blocker_keywords(text),
+        "urgency": detect_urgency(text)
+    }
+
+BLOCKER_KEYWORDS = ["blocked", "stuck", "can't proceed", "waiting on", "dependency"]
+URGENCY_KEYWORDS = ["urgent", "asap", "deadline", "critical", "breaking"]
+
+def detect_blocker_keywords(text: str) -> bool:
+    return any(kw in text.lower() for kw in BLOCKER_KEYWORDS)
+```
+
+**API Endpoint:**
+```
+POST /api/ml/sentiment
+Body: { text: string, source: "slack"|"jira"|"pr_comment" }
+Response: { sentiment: string, confidence: float, is_blocker: bool, urgency: bool }
+```
+
+---
+
+#### 4.2.5 Developer Expertise Mapping
+**Purpose:** Build a knowledge graph from contribution history to recommend the best reviewer for each PR.
+
+**Approach:** TF-IDF on commit messages + module ownership scoring via NetworkX graph
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import networkx as nx
+
+def build_expertise_graph(commits: list) -> nx.DiGraph:
+    G = nx.DiGraph()
+    for commit in commits:
+        author = commit['author']
+        for file in commit['files_changed']:
+            module = extract_module(file)
+            if G.has_edge(author, module):
+                G[author][module]['weight'] += 1
+            else:
+                G.add_edge(author, module, weight=1)
+    return G
+
+def recommend_reviewer(pr_files: list, graph: nx.DiGraph) -> str:
+    modules = [extract_module(f) for f in pr_files]
+    scores = {}
+    for author in graph.nodes():
+        score = sum(
+            graph[author].get(m, {}).get('weight', 0)
+            for m in modules if graph.has_edge(author, m)
+        )
+        scores[author] = score
+    return max(scores, key=scores.get)
+```
+
+**API Endpoint:**
+```
+GET /api/ml/reviewer-suggest?pr_number=42&repo=my-repo
+Response: { suggested_reviewer: string, confidence_score: float, expertise_modules: string[] }
+```
+
+---
+
+#### 4.2.6 Smart Review Prioritization
+**Purpose:** Rank open PRs by urgency so the most critical ones are reviewed first.
+
+**Model:** Weighted scoring formula (rule-based, no training required for v0)
+
+```python
+def compute_pr_priority_score(pr: dict) -> float:
+    score = 0.0
+    # Age factor — older PRs score higher
+    score += min(pr['age_days'] * 2, 30)
+    # Size factor — larger changes are higher risk
+    score += min(pr['lines_changed'] / 50, 20)
+    # Dependent tasks blocked by this PR
+    score += pr['blocked_tasks_count'] * 10
+    # Review assignment — unassigned PRs penalised
+    if not pr['has_reviewer']: score += 15
+    # Target branch — merging to main is higher priority
+    if pr['target_branch'] == 'main': score += 10
+    # ML risk score from PR Risk Model
+    score += pr.get('ml_risk_score', 0) * 0.25
+    return round(score, 2)
+```
+
+**API Endpoint:**
+```
+GET /api/ml/pr-priority?repo=my-repo
+Response: [{ pr_number, title, priority_score, risk_level, recommended_action }]
+```
+
+---
+
+### 4.3 ML Model Training Pipeline
+
+#### Data Sources for Training
+
+| Model | Training Data | Min Samples |
+|---|---|---|
+| Sprint Delay | Historical sprint records + synthetic | 200 sprints |
+| PR Risk | Merged PR metadata + post-merge bug count | 500 PRs |
+| CI/CD Failure | Build history + commit metadata | 300 builds |
+| Sentiment | Labelled Slack/Jira messages | 1000 messages |
+| Expertise Map | Commit + PR history | All available |
+
+#### Synthetic Data Generation (v0 Bootstrap)
+
+Since real historical data may not exist at project start, seed training with synthetic data:
+
+```python
+import numpy as np
+import pandas as pd
+
+def generate_sprint_training_data(n=300):
+    np.random.seed(42)
+    data = {
+        'total_tasks': np.random.randint(10, 50, n),
+        'blocked_tasks_count': np.random.randint(0, 15, n),
+        'open_prs_count': np.random.randint(0, 20, n),
+        'avg_pr_age_days': np.random.uniform(0, 14, n),
+        'days_remaining_in_sprint': np.random.randint(0, 14, n),
+    }
+    df = pd.DataFrame(data)
+    # Label: delayed if high blockers + low days remaining
+    df['delayed'] = (
+        (df['blocked_tasks_count'] / df['total_tasks'] > 0.25) &
+        (df['days_remaining_in_sprint'] < 3)
+    ).astype(int)
+    return df
+```
+
+#### Model Retraining Schedule
+
+| Trigger | Action |
+|---|---|
+| Every sprint completion | Retrain sprint delay model with new data point |
+| Every 50 PR merges | Retrain PR risk model |
+| Every 20 builds | Retrain CI/CD failure model |
+| On demand via API | `POST /api/ml/retrain?model=sprint_delay` |
+
+---
+
+### 4.4 Real-Time Architecture (Phase 2)
 
 | Source | Method | Frequency | Store |
 |---|---|---|---|
@@ -318,7 +624,7 @@ project/
 | Jira | Webhook POST | On ticket change | DB |
 | Frontend polling | GET /api/events | Every 5s | Read from memory |
 
-### 4.4 Developer Expertise Mapping (Phase 3)
+### 4.5 Developer Expertise Mapping (Phase 3)
 
 ```json
 GET /api/experts?module=auth
@@ -331,7 +637,7 @@ Response:
 }
 ```
 
-### 4.5 CI/CD Failure Forecasting (Phase 3)
+### 4.6 CI/CD Failure Forecasting (Phase 3)
 
 ```
 Features used for failure prediction model:

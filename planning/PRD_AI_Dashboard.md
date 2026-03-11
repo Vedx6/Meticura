@@ -1,3 +1,16 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
 # Product Requirements Document
 ## AI-Powered Project Risk & Insights Dashboard
 ### Sprint Intelligence Platform
@@ -125,10 +138,12 @@ The following features represent the expanded product scope from the Modified Pr
 
 ### 5.2 Advanced Predictive Risk & Insights Engine
 **Priority: 🔵 MEDIUM**
-- Gemini API + open-source ML models for NLP and sentiment analysis
-- Predict sprint delays and surface risks before they cause failures
-- PR Risk Prediction: analyse PR metadata, files changed, dependency updates, commit history
-- Assign risk score to every PR; highlight high-risk submissions for review before merge
+- **Sprint Delay Prediction** — XGBoost classifier trained on sprint history (blocked task ratio, PR age, days remaining) to predict delays before they occur
+- **PR Risk Scoring** — Random Forest model analysing files changed, LOC delta, test coverage delta, contributor seniority, and dependency updates to assign HIGH / MEDIUM / LOW risk to every pull request
+- **CI/CD Failure Forecasting** — Logistic Regression model using historical build results, config changes, and commit signals to generate a failure probability score per upcoming build
+- **Sentiment Analysis** — HuggingFace DistilBERT pipeline running on Slack messages and Jira comments to detect team stress, hidden blockers, and urgency signals
+- **Smart Review Prioritization** — Weighted scoring model ranking open PRs by age, size, blocked dependencies, and ML risk score to surface the most critical reviews first
+- All models ship with a synthetic data bootstrap for v0; retrain automatically after each sprint/PR/build cycle
 
 ### 5.3 Smart Communication Analysis
 **Priority: 🔵 MEDIUM**
