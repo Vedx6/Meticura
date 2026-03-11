@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   GitCommit, GitPullRequest, ShieldAlert, ShieldCheck,
   CheckSquare, FileText, UserPlus, Filter, AlertTriangle,
+  RefreshCw, Loader2,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -26,6 +27,8 @@ const ActivityTimeline = () => {
   const [activities, setActivities] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
 
   useEffect(() => {
     fetchActivities();
@@ -43,6 +46,19 @@ const ActivityTimeline = () => {
       /* keep existing */
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await api.post('/api/v1/gitlab/sync');
+      setLastSync(new Date());
+      await fetchActivities();
+    } catch {
+      /* silent — activities still show from cache */
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -75,7 +91,20 @@ const ActivityTimeline = () => {
           <h2 className="text-xl font-bold text-slate-800">Activity</h2>
           <p className="text-sm text-slate-500 mt-0.5">Everything happening across your workspace</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+          >
+            {syncing
+              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              : <RefreshCw className="w-3.5 h-3.5" />}
+            {syncing ? 'Syncing…' : 'Sync GitLab'}
+          </button>
+          {lastSync && (
+            <span className="text-[10px] text-slate-400 whitespace-nowrap">synced {timeAgo(lastSync.toISOString())}</span>
+          )}
           <Filter className="w-4 h-4 text-slate-400" />
           <select
             value={filter}
