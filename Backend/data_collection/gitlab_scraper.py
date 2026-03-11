@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 GITLAB_API = "https://gitlab.com/api/v4"
-_TIMEOUT = 60.0
+_TIMEOUT = 120.0
 
 # Dependency‑related filenames (used for feature extraction, not scoring)
 _DEP_FILES = frozenset({
@@ -257,6 +257,13 @@ class GitLabScraper:
                         r = await client.get(
                             f"{GITLAB_API}/projects/{project_id}/merge_requests/{mr_iid}/changes",
                         )
+                        if r.status_code == 429:
+                            retry_after = int(r.headers.get("Retry-After", "30"))
+                            print(f"  Rate limited, waiting {retry_after}s ...")
+                            await asyncio.sleep(retry_after)
+                            r = await client.get(
+                                f"{GITLAB_API}/projects/{project_id}/merge_requests/{mr_iid}/changes",
+                            )
                         if r.status_code == 200:
                             changes = r.json()
                     except Exception:
@@ -268,6 +275,13 @@ class GitLabScraper:
                             f"{GITLAB_API}/projects/{project_id}/merge_requests/{mr_iid}/notes",
                             params={"per_page": 100},
                         )
+                        if r.status_code == 429:
+                            retry_after = int(r.headers.get("Retry-After", "30"))
+                            await asyncio.sleep(retry_after)
+                            r = await client.get(
+                                f"{GITLAB_API}/projects/{project_id}/merge_requests/{mr_iid}/notes",
+                                params={"per_page": 100},
+                            )
                         if r.status_code == 200:
                             notes = r.json()
                     except Exception:
@@ -275,5 +289,9 @@ class GitLabScraper:
 
                 features = self.extract_mr_features(mr, changes, notes)
                 records.append(features)
+
+                # Small delay to avoid rate limits on unauthenticated requests
+                if idx % 5 == 0:
+                    await asyncio.sleep(0.5)
 
         return records

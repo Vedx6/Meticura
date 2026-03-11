@@ -12,7 +12,7 @@ from .seed_data import generate_training_data
 
 def train_model():
     print("Generating training data...")
-    df = generate_training_data(1000)
+    df = generate_training_data(10000)
 
     features = [
         "files_changed",
@@ -21,8 +21,10 @@ def train_model():
         "add_delete_ratio",
         "deps_updated",
         "reviewer_count",
-        "experience_score",
-        "test_coverage_delta",
+        "review_comment_count",
+        "hours_open",
+        "unique_extensions",
+        "has_tests",
     ]
 
     X = df[features]

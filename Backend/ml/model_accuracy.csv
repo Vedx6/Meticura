@@ -1,0 +1,7 @@
+Model,CV_Mean_Accuracy,CV_Std,Test_Accuracy,Test_Precision,Test_Recall,Test_F1,Test_AUC
+RandomForest,0.9792,0.0186,0.975,1.0,0.9,0.9474,0.9907
+GradientBoosting,0.9708,0.0179,0.9667,1.0,0.8667,0.9286,0.9885
+LogisticRegression,0.9604,0.0241,0.975,0.9355,0.9667,0.9508,0.9985
+SVM,0.9583,0.0174,0.9583,0.963,0.8667,0.9123,0.9948
+XGBoost,0.975,0.0193,0.95,0.9615,0.8333,0.8929,0.993
+Ensemble (Soft Voting),-,-,0.9583,1.0,0.8333,0.9091,0.9981

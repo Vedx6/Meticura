@@ -23,7 +23,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
+    confusion_matrix,
     f1_score,
+    precision_score,
+    recall_score,
     roc_auc_score,
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
@@ -111,9 +114,35 @@ def train_ensemble(
 
     # Fit all classifiers on full training set for ensemble
     fitted: List[Tuple[str, Any]] = []
+    per_model_metrics: Dict[str, Dict[str, Any]] = {}
+    confusion_matrices: Dict[str, Any] = {}
+
     for name, clf in classifiers:
         clf.fit(X_train, y_train)
         fitted.append((name, clf))
+
+        # Per-model test set evaluation
+        y_pred_m = clf.predict(X_test)
+        y_proba_m = clf.predict_proba(X_test)[:, 1]
+        cm = confusion_matrix(y_test, y_pred_m).tolist()
+        try:
+            auc_m = round(roc_auc_score(y_test, y_proba_m), 4)
+        except ValueError:
+            auc_m = 0.0
+
+        per_model_metrics[name] = {
+            "test_accuracy": round(accuracy_score(y_test, y_pred_m), 4),
+            "test_precision": round(precision_score(y_test, y_pred_m, zero_division=0), 4),
+            "test_recall": round(recall_score(y_test, y_pred_m, zero_division=0), 4),
+            "test_f1": round(f1_score(y_test, y_pred_m, zero_division=0), 4),
+            "test_auc": auc_m,
+        }
+        confusion_matrices[name] = {
+            "matrix": cm,
+            "labels": ["LOW", "HIGH"],
+            "tn": cm[0][0], "fp": cm[0][1],
+            "fn": cm[1][0], "tp": cm[1][1],
+        }
 
     # Build soft-voting ensemble
     ensemble = VotingClassifier(
@@ -133,6 +162,15 @@ def train_ensemble(
         ens_auc = 0.0
 
     report_text = classification_report(y_test, y_pred, zero_division=0)
+
+    # Ensemble confusion matrix
+    ens_cm = confusion_matrix(y_test, y_pred).tolist()
+    confusion_matrices["ensemble"] = {
+        "matrix": ens_cm,
+        "labels": ["LOW", "HIGH"],
+        "tn": ens_cm[0][0], "fp": ens_cm[0][1],
+        "fn": ens_cm[1][0], "tp": ens_cm[1][1],
+    }
 
     # Persist models
     os.makedirs(_MODEL_DIR, exist_ok=True)
@@ -157,6 +195,44 @@ def train_ensemble(
     with open(meta_path, "wb") as f:
         pickle.dump({"features": FEATURE_COLUMNS, "label": LABEL_COLUMN}, f)
 
+    # Save model_accuracy.csv
+    import json as _json
+    _name_map = {"rf": "RandomForest", "gb": "GradientBoosting",
+                 "lr": "LogisticRegression", "svm": "SVM", "xgb": "XGBoost"}
+    accuracy_rows = []
+    for name in [n for n, _ in fitted]:
+        display = _name_map.get(name, name)
+        cv_m = cv_results.get(name, {})
+        pm = per_model_metrics.get(name, {})
+        accuracy_rows.append({
+            "Model": display,
+            "CV_Mean_Accuracy": cv_m.get("mean_accuracy", ""),
+            "CV_Std": cv_m.get("std", ""),
+            "Test_Accuracy": pm.get("test_accuracy", ""),
+            "Test_Precision": pm.get("test_precision", ""),
+            "Test_Recall": pm.get("test_recall", ""),
+            "Test_F1": pm.get("test_f1", ""),
+            "Test_AUC": pm.get("test_auc", ""),
+        })
+    accuracy_rows.append({
+        "Model": "Ensemble (Soft Voting)",
+        "CV_Mean_Accuracy": "-",
+        "CV_Std": "-",
+        "Test_Accuracy": ens_accuracy,
+        "Test_Precision": round(precision_score(y_test, y_pred, zero_division=0), 4),
+        "Test_Recall": round(recall_score(y_test, y_pred, zero_division=0), 4),
+        "Test_F1": ens_f1,
+        "Test_AUC": ens_auc,
+    })
+    acc_df = pd.DataFrame(accuracy_rows)
+    acc_csv_path = os.path.join(_MODEL_DIR, "model_accuracy.csv")
+    acc_df.to_csv(acc_csv_path, index=False)
+
+    # Save confusion matrices JSON
+    cm_json_path = os.path.join(_MODEL_DIR, "confusion_matrices.json")
+    with open(cm_json_path, "w") as f:
+        _json.dump(confusion_matrices, f, indent=2)
+
     return {
         "best_single_name": best_name,
         "best_single_accuracy": round(best_acc, 4),
@@ -172,6 +248,10 @@ def train_ensemble(
         "samples_train": len(X_train),
         "samples_test": len(X_test),
         "positive_ratio": round(float(y.mean()), 4),
+        "per_model_metrics": per_model_metrics,
+        "confusion_matrices": confusion_matrices,
+        "accuracy_csv_path": acc_csv_path,
+        "confusion_json_path": cm_json_path,
     }
 
 
