@@ -110,13 +110,21 @@ const TeamPlanner = () => {
     }
   };
 
-  // Tasks for a member that have a deadline on this specific weekday
-  const getTasksForDay = (memberTasks, dayDate) =>
-    memberTasks.filter((t) => isSameDay(t.deadline, dayDate));
+  // Tasks with a deadline on this specific weekday
+  const getDeadlineTasksForDay = (memberTasks, dayDate) =>
+    memberTasks.filter((t) => t.deadline && isSameDay(t.deadline, dayDate));
 
-  // Tasks with no deadline (show in first non-done column as "unscheduled" row)
-  const getUnscheduledTasks = (memberTasks) =>
-    memberTasks.filter((t) => !t.deadline && t.status !== 'done');
+  // Tasks with no deadline — spread across Mon-Fri by stable index
+  const getUnscheduledTasksForDay = (memberTasks, dayIdx) =>
+    memberTasks
+      .filter((t) => !t.deadline)
+      .filter((_, i) => i % 5 === dayIdx);
+
+  // Combined: deadline tasks first, then unscheduled tasks for this slot
+  const getTasksForDay = (memberTasks, dayDate, dayIdx) => [
+    ...getDeadlineTasksForDay(memberTasks, dayDate),
+    ...getUnscheduledTasksForDay(memberTasks, dayIdx),
+  ];
 
   // Total planned hours estimate
   const totalHours = (memberTasks) => memberTasks.length * 2;
@@ -186,7 +194,6 @@ const TeamPlanner = () => {
         {/* Member rows */}
         {!loading && members.map((member) => {
           const allTasks = member.tasks || [];
-          const unscheduled = getUnscheduledTasks(allTasks);
           return (
             <div key={member.member_name} className="border-b border-slate-100 last:border-0">
               <div className="grid grid-cols-[180px_repeat(5,1fr)] hover:bg-slate-50/50 min-h-[64px]">
@@ -206,7 +213,7 @@ const TeamPlanner = () => {
                 {/* Day cells */}
                 {DAYS.map((_, dayIdx) => {
                   const dayDate = weekDates[dayIdx];
-                  const dayTasks = getTasksForDay(allTasks, dayDate);
+                  const dayTasks = getTasksForDay(allTasks, dayDate, dayIdx);
                   const isToday = dayDate.toDateString() === new Date().toDateString();
                   return (
                     <div
@@ -232,6 +239,9 @@ const TeamPlanner = () => {
                                 {dl.overdue ? '⚠ ' : ''}{dl.label}
                               </span>
                             )}
+                            {!task.deadline && (
+                              <span className="block text-[9px] mt-0.5 text-slate-400 italic">no deadline</span>
+                            )}
                           </div>
                         );
                       })}
@@ -240,28 +250,7 @@ const TeamPlanner = () => {
                 })}
               </div>
 
-              {/* Unscheduled tasks row */}
-              {unscheduled.length > 0 && (
-                <div className="grid grid-cols-[180px_1fr] border-t border-dashed border-slate-100 bg-slate-50/50">
-                  <div className="px-4 py-1.5 flex items-center">
-                    <span className="text-[10px] text-slate-400 italic">no deadline</span>
-                  </div>
-                  <div className="px-2 py-1.5 flex flex-wrap gap-1">
-                    {unscheduled.map((task) => {
-                      const statusKey = (task.status || 'open').toLowerCase().replace(/\s+/g, '_');
-                      return (
-                        <div
-                          key={task.id}
-                          className={`text-[10px] font-medium px-2 py-0.5 rounded ${STATUS_COLORS[statusKey] || STATUS_COLORS.open}`}
-                          title={task.title}
-                        >
-                          {task.title}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+
             </div>
           );
         })}

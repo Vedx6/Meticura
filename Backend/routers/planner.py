@@ -68,20 +68,33 @@ async def get_members_tasks(current_user: dict = Depends(get_current_user)):
     def resolve_display_name(member_name: str) -> str:
         return user_map.get(member_name.lower(), member_name)
 
-    # Fetch all tasks and group by assignee
+    # Fetch all tasks and group by assignee.
+    # Try with deadline column first; fall back gracefully if migration not applied.
     tasks_by_assignee: dict = {}
     if db:
+        raw_tasks = []
         try:
             tres = db.table("tasks").select(
                 "id, title, status, is_blocked, priority, assignee, deadline, project_id, created_at"
-            ).neq("status", "done").order("deadline").execute()
-            for task in (tres.data or []):
-                a = (task.get("assignee") or "").strip()
-                if not a:
-                    continue
-                tasks_by_assignee.setdefault(a, []).append(task)
+            ).neq("status", "done").order("created_at", desc=True).execute()
+            raw_tasks = tres.data or []
         except Exception:
-            pass
+            # deadline column may not exist — retry without it
+            try:
+                tres2 = db.table("tasks").select(
+                    "id, title, status, is_blocked, priority, assignee, project_id, created_at"
+                ).neq("status", "done").order("created_at", desc=True).execute()
+                raw_tasks = tres2.data or []
+                for t in raw_tasks:
+                    t.setdefault("deadline", None)
+            except Exception:
+                raw_tasks = []
+
+        for task in raw_tasks:
+            a = (task.get("assignee") or "").strip()
+            if not a:
+                continue
+            tasks_by_assignee.setdefault(a, []).append(task)
 
     members_out = []
     for wm in workload_members:
