@@ -5,11 +5,40 @@ import hashlib
 import os
 import json
 from ..services.database import SupabaseService
+from ..services.knowledge_service import KnowledgeService
 
 router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
 db = SupabaseService()
 
 GITHUB_WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "")
+
+
+def _extract_knowledge_payload(event_type: str, payload: dict):
+    author = ""
+    files_changed = []
+    lines_added = 0
+
+    if event_type == "push":
+        author = (
+            payload.get("sender", {}).get("login")
+            or payload.get("pusher", {}).get("name")
+            or ""
+        )
+        for commit in payload.get("commits", []):
+            files_changed.extend(commit.get("added", []) or [])
+            files_changed.extend(commit.get("modified", []) or [])
+            files_changed.extend(commit.get("removed", []) or [])
+            lines_added += int(commit.get("added_lines", 0) or 0)
+
+    elif event_type == "pull_request":
+        pull_request = payload.get("pull_request", {})
+        author = pull_request.get("user", {}).get("login") or payload.get("sender", {}).get("login") or ""
+        files_changed = payload.get("files_changed", []) or []
+        lines_added = int(payload.get("lines_added", 0) or 0)
+
+    # Keep order stable while removing duplicates.
+    deduped = list(dict.fromkeys([path for path in files_changed if path]))
+    return author, deduped, lines_added
 
 @router.get("/events")
 async def get_webhook_events(repo: Optional[str] = None):
@@ -76,6 +105,18 @@ async def github_webhook(
             print(f"Failed to save webhook event: {e}")
 
     # Process specific events
+    try:
+        author, files_changed, lines_added = _extract_knowledge_payload(event_type, payload)
+        if author and files_changed:
+            knowledge_service = KnowledgeService()
+            await knowledge_service.update_from_event(
+                author=author,
+                files_changed=files_changed,
+                lines_added=lines_added,
+            )
+    except Exception:
+        pass
+
     if event_type == "push":
         # Example: Trigger AI analysis on code change
         return {"status": "success", "message": "Push event received and logged"}

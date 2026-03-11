@@ -11,5 +11,8 @@ scikit-learn
 pandas
 numpy
 python-multipart
+PyJWT
+passlib[bcrypt]
+email-validator
 pytest
 pytest-asyncio

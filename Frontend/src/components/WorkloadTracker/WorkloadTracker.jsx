@@ -1,50 +1,87 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Edit2, Layout, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import api from '../../services/api';
+import AddMemberModal from './AddMemberModal';
 
-/**
- * WorkloadTracker — Team workload table with Supabase persistence.
- * Owned by USER 4. This is the initial working version; USER 4 will enhance.
- */
 const WorkloadTracker = () => {
   const [workload, setWorkload] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editingMember, setEditingMember] = useState(null);
 
-  const fetchWorkload = async () => {
+  const setFallbackData = useCallback(() => {
+    setWorkload((previous) => {
+      if (previous.length > 0) {
+        return previous;
+      }
+
+      return [
+        { member_name: 'Alice', task_count: 5, blocked_count: 0, pr_count: 3 },
+        { member_name: 'Bob', task_count: 6, blocked_count: 1, pr_count: 2 },
+        { member_name: 'Charlie', task_count: 7, blocked_count: 1, pr_count: 1 },
+        { member_name: 'Dave', task_count: 8, blocked_count: 0, pr_count: 1 },
+      ];
+    });
+  }, []);
+
+  const fetchWorkload = useCallback(async () => {
     try {
       const response = await api.get('/api/v1/workload/');
       if (response.data && response.data.length > 0) {
         setWorkload(response.data);
         setError(null);
       } else {
-        // Fallback to demo data if API returns empty
         setFallbackData();
       }
-    } catch (err) {
+    } catch {
       setFallbackData();
-      setError('Using cached data — database unavailable');
+      setError('Using cached data');
     } finally {
       setLoading(false);
     }
-  };
-
-  const setFallbackData = () => {
-    if (workload.length === 0) {
-      setWorkload([
-        { member_name: 'Alice', task_count: 5, blocked_count: 0, pr_count: 3 },
-        { member_name: 'Bob', task_count: 6, blocked_count: 1, pr_count: 2 },
-        { member_name: 'Charlie', task_count: 7, blocked_count: 1, pr_count: 1 },
-        { member_name: 'Dave', task_count: 8, blocked_count: 0, pr_count: 1 },
-      ]);
-    }
-  };
+  }, [setFallbackData]);
 
   useEffect(() => {
     fetchWorkload();
     const interval = setInterval(fetchWorkload, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchWorkload]);
+
+  const handleAddMember = async (member) => {
+    try {
+      await api.post('/api/v1/workload/', member);
+      setShowAddModal(false);
+      setEditingMember(null);
+      fetchWorkload();
+    } catch (err) {
+      window.alert(err.response?.data?.detail || 'Failed to add member');
+    }
+  };
+
+  const handleUpdateMember = async (memberName, update) => {
+    try {
+      await api.put(`/api/v1/workload/${encodeURIComponent(memberName)}`, update);
+      setShowAddModal(false);
+      setEditingMember(null);
+      fetchWorkload();
+    } catch (err) {
+      window.alert(err.response?.data?.detail || 'Failed to update member');
+    }
+  };
+
+  const handleDeleteMember = async (memberName) => {
+    if (!window.confirm(`Remove ${memberName} from tracking?`)) {
+      return;
+    }
+
+    try {
+      await api.delete(`/api/v1/workload/${encodeURIComponent(memberName)}`);
+      fetchWorkload();
+    } catch (err) {
+      window.alert(err.response?.data?.detail || 'Failed to delete member');
+    }
+  };
 
   const totalTasks = workload.reduce((sum, m) => sum + m.task_count, 0);
   const totalBlocked = workload.reduce((sum, m) => sum + m.blocked_count, 0);
@@ -56,11 +93,21 @@ const WorkloadTracker = () => {
           <Layout className="w-5 h-5 text-indigo-500" />
           Team Workload Tracker
         </h3>
-        <div className="flex items-center gap-3 text-xs text-slate-400">
-          {error && <span className="text-amber-500">{error}</span>}
+        <div className="flex items-center gap-2">
+          {error && <span className="text-xs text-amber-500">{error}</span>}
+          <button
+            onClick={() => {
+              setEditingMember(null);
+              setShowAddModal(true);
+            }}
+            className="p-1.5 bg-indigo-50 hover:bg-indigo-100 rounded-lg text-indigo-600 transition-colors"
+            title="Add Member"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
           <button
             onClick={fetchWorkload}
-            className="p-1 hover:bg-slate-100 rounded transition-colors"
+            className="p-1 hover:bg-slate-100 rounded transition-colors text-slate-400"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -94,11 +141,12 @@ const WorkloadTracker = () => {
             <th className="px-6 py-4">Tasks</th>
             <th className="px-6 py-4 text-center">PRs</th>
             <th className="px-6 py-4 text-center">Blocked</th>
+            <th className="px-6 py-4 text-center">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {workload.map((member, i) => (
-            <tr key={i} className="hover:bg-slate-50 transition-colors">
+          {workload.map((member) => (
+            <tr key={member.id || member.member_name} className="hover:bg-slate-50 transition-colors">
               <td className="px-6 py-4 font-bold text-slate-700 flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-black">
                   {member.member_name[0]}
@@ -116,10 +164,46 @@ const WorkloadTracker = () => {
                   <span className="text-slate-300">—</span>
                 )}
               </td>
+              <td className="px-6 py-4 text-center">
+                <div className="flex items-center justify-center gap-1">
+                  <button
+                    onClick={() => {
+                      setEditingMember(member);
+                      setShowAddModal(true);
+                    }}
+                    className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-indigo-600 transition-colors"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteMember(member.member_name)}
+                    className="p-1 hover:bg-red-50 rounded text-slate-300 hover:text-red-500 transition-colors"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+
+      {showAddModal && (
+        <AddMemberModal
+          member={editingMember}
+          onSave={
+            editingMember
+              ? (data) => handleUpdateMember(editingMember.member_name, data)
+              : handleAddMember
+          }
+          onClose={() => {
+            setShowAddModal(false);
+            setEditingMember(null);
+          }}
+        />
+      )}
     </div>
   );
 };

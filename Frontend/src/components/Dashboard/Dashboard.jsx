@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, MessageSquare, Send, Loader2, Github, AlertCircle, Users } from 'lucide-react';
-import ChatWidget from '../ChatWidget/ChatWidget';
+import { TrendingUp, MessageSquare, Send, Loader2, Github } from 'lucide-react';
 import InsightsFeed from '../InsightsFeed/InsightsFeed';
 import RiskBadge from '../RiskBadge/RiskBadge';
 import WorkloadTracker from '../WorkloadTracker/WorkloadTracker';
@@ -79,13 +78,6 @@ const Dashboard = () => {
     const interval = setInterval(fetchEvents, 10000);
     return () => clearInterval(interval);
   }, []);
-
-  const stats = [
-    { label: 'Risk Score', value: 'LOW', color: 'bg-green-50 text-green-700 border-green-200', icon: AlertCircle },
-    { label: 'Open PRs', value: '12', color: 'bg-blue-50 text-blue-700 border-blue-200', icon: Github },
-    { label: 'Blocked Tasks', value: '2', color: 'bg-red-50 text-red-700 border-red-200', icon: AlertCircle },
-    { label: 'Active Developers', value: '8', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: Users },
-  ];
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
