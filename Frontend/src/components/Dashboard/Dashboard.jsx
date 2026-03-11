@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, Users, BarChart2, MessageSquare, AlertCircle, TrendingUp, Github, Send, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -6,6 +6,25 @@ const Dashboard = () => {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const sessionId = "default_session"; // Use a unique ID per user in production
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const response = await api.get(`/chat/history/${sessionId}`);
+        if (response.data && response.data.messages) {
+          const history = response.data.messages.map(m => ({
+            role: m.role,
+            content: m.content
+          }));
+          setMessages(history);
+        }
+      } catch (error) {
+        console.error("Failed to fetch chat history:", error);
+      }
+    };
+    fetchHistory();
+  }, []);
 
   const stats = [
     { label: 'Risk Score', value: 'LOW', color: 'bg-green-50 text-green-700 border-green-200', icon: AlertCircle },
@@ -25,8 +44,9 @@ const Dashboard = () => {
 
     try {
       const response = await api.post('/chat/', {
-        messages: [...messages, newMessage].slice(-5),
-        context: "The current project is 'Meticura Platform' on GitHub. The sprint is 92% healthy."
+        messages: [...messages, newMessage].slice(-10),
+        context: "The current project is 'Meticura Platform' on GitHub. The sprint is 92% healthy.",
+        session_id: sessionId
       });
 
       setMessages(prev => [...prev, { role: 'assistant', content: response.data.response }]);
