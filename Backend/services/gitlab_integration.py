@@ -335,7 +335,11 @@ class GitLabIntegration:
 
         encoded = namespace.replace("/", "%2F")
 
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        # 302 → sign_in redirect means no token or token invalid — fail fast with clear message
+        def _is_auth_redirect(resp: httpx.Response) -> bool:
+            return resp.status_code in (301, 302, 303) or resp.status_code == 401
+
+        async with httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as client:
             # ── 1. Group namespace ──────────────────────────
             group_url = f"{self._api_base}/groups/{encoded}/projects"
             _log.info("GitLab [1/3] GROUP url=%s", group_url)
@@ -346,6 +350,15 @@ class GitLabIntegration:
                 headers=self._headers,
             )
             _log.info("GitLab [1/3] GROUP status=%s body_preview=%.200s", r.status_code, r.text)
+            if _is_auth_redirect(r):
+                _log.error(
+                    "GitLab auth error (status=%s) for namespace=%s — "
+                    "GITLAB_TOKEN is missing or invalid. "
+                    "Create a token at https://gitlab.com/-/user_settings/personal_access_tokens "
+                    "(scopes: read_api) and set GITLAB_TOKEN in Backend/.env",
+                    r.status_code, namespace,
+                )
+                return []
             if r.status_code == 200 and r.json():
                 return [_shape(p) for p in r.json()]
 

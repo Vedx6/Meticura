@@ -263,16 +263,25 @@ async def gitlab_debug(current_user: dict = Depends(get_current_user)):
 
     encoded = gitlab_org.replace("/", "%2F")
 
-    async with _httpx.AsyncClient(timeout=15.0) as client:
+    async with _httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
         # 1. Group
         url1 = f"{api_base}/groups/{encoded}/projects"
         r1 = await client.get(url1, params={"per_page": 5}, headers=hdrs)
-        data1 = r1.json() if r1.headers.get("content-type", "").startswith("application/json") else r1.text
+        is_auth_error = r1.status_code in (301, 302, 303, 401, 403)
+        data1 = r1.json() if (not is_auth_error and r1.headers.get("content-type", "").startswith("application/json")) else r1.text
         result["strategies"]["1_group"] = {
             "url": url1, "status": r1.status_code,
             "count": len(data1) if isinstance(data1, list) else None,
             "error": data1 if not isinstance(data1, list) else None,
         }
+        if is_auth_error:
+            result["error"] = (
+                f"GitLab returned {r1.status_code} (redirected to sign-in). "
+                "GITLAB_TOKEN is missing or invalid. "
+                "Create one at https://gitlab.com/-/user_settings/personal_access_tokens "
+                "(scopes: read_api) and add GITLAB_TOKEN=glpat-xxxx to Backend/.env"
+            )
+            return result
         if r1.status_code == 200 and isinstance(data1, list) and data1:
             result["projects_found"] = len(data1)
             result["sample_projects"] = [{"id": p["id"], "name": p["name"], "path": p.get("path_with_namespace")} for p in data1[:3]]
