@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ShieldAlert, ShieldCheck, TrendingUp } from 'lucide-react';
+import { AlertCircle, GitPullRequest, ShieldAlert, ShieldCheck, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
 import RiskHistory from './RiskHistory';
 
@@ -39,11 +39,11 @@ const RiskBadge = () => {
 
   const fetchRisk = async () => {
     try {
-      const response = await api.get('/api/v1/risk/');
+      const response = await api.get('/api/v1/risk/pr-summary');
       setRisk(response.data);
       setError(null);
     } catch (err) {
-      setError('Unable to fetch risk data');
+      setError('Unable to fetch PR risk data');
     } finally {
       setLoading(false);
     }
@@ -104,11 +104,18 @@ const RiskBadge = () => {
               <Icon className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="text-sm font-bold uppercase tracking-wider opacity-80">Project Risk</span>
+              <span className="text-sm font-bold uppercase tracking-wider opacity-80">PR Risk</span>
               <div className={`text-2xl font-black ${style.text}`}>{risk.level}</div>
             </div>
           </div>
           <div className="flex items-center gap-4">
+            {risk.open_prs > 0 && (
+              <div className="flex items-center gap-1.5 text-slate-500">
+                <GitPullRequest className="w-4 h-4" />
+                <span className="text-sm font-bold">{risk.open_prs}</span>
+                <span className="text-xs">open PRs</span>
+              </div>
+            )}
             <div className={`text-4xl font-black ${style.text} opacity-30`}>{risk.score}</div>
             <button
               onClick={() => setShowHistory((v) => !v)}

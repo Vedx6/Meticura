@@ -16,6 +16,26 @@ const ChatWidget = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  useEffect(() => {
+    const generateSummary = async () => {
+      setIsLoading(true);
+      try {
+        const response = await api.post('/api/v1/chat/', {
+          messages: [{ role: 'user', content: 'Generate a brief project summary: current PR risk level, team workload status, recent activity highlights, and any critical issues. Be concise (3-4 sentences).' }],
+          context: "The current project is 'Meticura Platform' on GitLab.",
+          session_id: sessionId,
+        });
+        setMessages([{ role: 'assistant', content: response.data.response }]);
+      } catch {
+        setMessages([{ role: 'assistant', content: 'Welcome to Meticura AI Assistant! Ask me about sprint health, PR risks, or team workload.' }]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    generateSummary();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSendMessage = async (event) => {
     event.preventDefault();
     if (!inputMessage.trim() || isLoading) {

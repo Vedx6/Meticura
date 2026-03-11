@@ -28,9 +28,21 @@ const InsightsFeed = () => {
 
   const fetchEvents = useCallback(async () => {
     try {
-      const params = filter !== 'all' ? `?event_type=${filter}` : '';
-      const response = await api.get(`/api/v1/events/${params}`);
-      setEvents(Array.isArray(response.data) ? response.data : []);
+      const params = filter !== 'all' ? { activity_type: filter } : {};
+      const response = await api.get('/api/v1/activity/', { params });
+      const activities = response.data?.activities || [];
+      const mapped = activities.map((a) => ({
+        type: a.type === 'merge_request' || a.type === 'pr' ? 'pull_request' : 'push',
+        actor: a.actor || 'unknown',
+        repo: a.title?.split('—')[1]?.trim() || a.title || '',
+        summary: a.description || a.title || '',
+        timestamp: a.timestamp,
+        branch: '',
+        files_count: 0,
+        dependencies_changed: false,
+        ml_risk: a.ml_risk,
+      }));
+      setEvents(mapped);
     } catch {
       // Silently fail.
     } finally {
@@ -58,9 +70,9 @@ const InsightsFeed = () => {
             onChange={(e) => setFilter(e.target.value)}
             className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-600"
           >
-            <option value="all">All Events</option>
+            <option value="all">All Activity</option>
             <option value="push">Pushes</option>
-            <option value="pull_request">Pull Requests</option>
+            <option value="merge_request">Pull Requests</option>
           </select>
         </div>
       </div>
@@ -75,7 +87,7 @@ const InsightsFeed = () => {
         {!loading && events.length === 0 && (
           <div className="p-6 text-center text-sm text-slate-400">
             <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            No events yet. Connect a GitLab webhook to see live activity.
+            No recent activity. Sync a GitLab group to see live data.
           </div>
         )}
 

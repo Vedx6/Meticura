@@ -136,3 +136,99 @@ async def get_pr_risk(pr_number: int, repository: str = ""):
             pass
 
     return compute_pr_risk(files_changed=0, lines_added=0, lines_deleted=0)
+
+
+@router.get("/pr-summary")
+async def get_pr_risk_summary():
+    """Aggregate PR risk across all open pull requests from gitlab_events."""
+    db = _get_db_client()
+
+    pr_events = []
+    if db:
+        try:
+            result = (
+                db.table("gitlab_events")
+                .select("*")
+                .eq("event_type", "pull_request")
+                .order("created_at", desc=True)
+                .limit(30)
+                .execute()
+            )
+            pr_events = result.data or []
+        except Exception:
+            pass
+
+    if not pr_events:
+        return {
+            "level": "LOW",
+            "color": "GREEN",
+            "score": 0,
+            "reasons": ["No open pull requests found"],
+            "open_prs": 0,
+            "details": [],
+        }
+
+    total_score = 0
+    all_reasons: list = []
+    details = []
+
+    for event in pr_events:
+        payload = event.get("payload") or {}
+        oa = payload.get("object_attributes") or {}
+        files = payload.get("files_count", 0) or 0
+        lines_added = oa.get("additions", 0) or payload.get("lines_added", 0) or 0
+        lines_deleted = oa.get("deletions", 0) or payload.get("lines_deleted", 0) or 0
+        deps = payload.get("dependencies_changed", False)
+
+        pr_risk = compute_pr_risk(
+            files_changed=files,
+            lines_added=lines_added,
+            lines_deleted=lines_deleted,
+            dependencies_updated=deps,
+            reviewer_count=0,
+        )
+        total_score += pr_risk["score"]
+        for r in pr_risk["reasons"]:
+            if r not in all_reasons:
+                all_reasons.append(r)
+
+        title = (
+            oa.get("title")
+            or payload.get("title")
+            or event.get("author", "Pull Request")
+        )
+        details.append({
+            "title": title[:80],
+            "author": event.get("author", ""),
+            "repo": event.get("repository", ""),
+            "risk_level": pr_risk["level"],
+            "score": pr_risk["score"],
+        })
+
+    count = len(pr_events)
+    avg_score = total_score // count
+
+    # Bonus for high PR volume
+    if count > 5:
+        avg_score = min(avg_score + 15, 100)
+        all_reasons.insert(0, f"{count} open pull requests — high review load")
+    elif count > 2:
+        all_reasons.insert(0, f"{count} open pull requests")
+
+    avg_score = min(avg_score, 100)
+
+    if avg_score >= 65:
+        level, color = "HIGH", "RED"
+    elif avg_score >= 35:
+        level, color = "MEDIUM", "YELLOW"
+    else:
+        level, color = "LOW", "GREEN"
+
+    return {
+        "level": level,
+        "color": color,
+        "score": avg_score,
+        "reasons": all_reasons[:5],
+        "open_prs": count,
+        "details": details[:5],
+    }
