@@ -1,7 +1,7 @@
 fastapi
-uvicorn
+uvicorn[standard]
 python-dotenv
-openai
+google-generativeai
 supabase
 httpx
 pydantic
@@ -11,4 +11,5 @@ scikit-learn
 pandas
 numpy
 python-multipart
-routers
+pytest
+pytest-asyncio

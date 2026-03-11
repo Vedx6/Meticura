@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, Users, BarChart2, MessageSquare, AlertCircle, TrendingUp, Github, Send, Loader2 } from 'lucide-react';
-import api from '../../services/api';
+import React from 'react';
+import { TrendingUp } from 'lucide-react';
+import ChatWidget from '../ChatWidget/ChatWidget';
+import InsightsFeed from '../InsightsFeed/InsightsFeed';
+import RiskBadge from '../RiskBadge/RiskBadge';
+import WorkloadTracker from '../WorkloadTracker/WorkloadTracker';
 
 const Dashboard = () => {
+<<<<<<< HEAD
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -107,15 +111,20 @@ const Dashboard = () => {
     }
   };
 
+=======
+>>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      {/* Navbar */}
       <nav className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="bg-indigo-600 p-2 rounded-lg">
               <TrendingUp className="text-white w-6 h-6" />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-800">Meticura Intelligence</h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800">
+              Meticura Intelligence
+            </h1>
           </div>
           <div className="flex items-center gap-4">
             <button 
@@ -185,25 +194,24 @@ const Dashboard = () => {
       )}
 
       <main className="max-w-7xl mx-auto p-6 space-y-8">
+        {/* Header */}
         <header>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Executive Overview</h2>
-          <p className="text-slate-500 mt-1 text-lg">Real-time risk scoring and developer activity insights</p>
+          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Executive Overview
+          </h2>
+          <p className="text-slate-500 mt-1 text-lg">
+            Real-time risk scoring and developer activity insights
+          </p>
         </header>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat, i) => (
-            <div key={i} className={`p-6 rounded-2xl border ${stat.color} shadow-sm flex flex-col justify-between h-32 transition-transform hover:-translate-y-1`}>
-              <div className="flex justify-between items-start">
-                <span className="text-sm font-bold uppercase tracking-wider opacity-80">{stat.label}</span>
-                <stat.icon className="w-5 h-5 opacity-80" />
-              </div>
-              <span className="text-4xl font-black">{stat.value}</span>
-            </div>
-          ))}
-        </section>
+        {/* Risk Badge */}
+        <RiskBadge />
 
+        {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-10">
+          {/* Left Column: Workload + Insights Feed */}
           <div className="lg:col-span-2 space-y-8">
+<<<<<<< HEAD
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
                <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
                 <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -310,6 +318,14 @@ const Dashboard = () => {
               </div>
             </form>
           </div>
+=======
+            <WorkloadTracker />
+            <InsightsFeed />
+          </div>
+
+          {/* Right Column: AI Chat */}
+          <ChatWidget />
+>>>>>>> 6864d134b27040277318e4fd47e1628b07cdbc5f
         </div>
       </main>
     </div>
