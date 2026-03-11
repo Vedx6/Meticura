@@ -43,19 +43,20 @@ function getWeekDates(offset) {
 
 function isSameDay(dateStr, refDate) {
   if (!dateStr) return false;
-  const d = new Date(dateStr);
-  return (
-    d.getFullYear() === refDate.getFullYear() &&
-    d.getMonth() === refDate.getMonth() &&
-    d.getDate() === refDate.getDate()
-  );
+  // Compare using date string portion to avoid UTC→local timezone shifts.
+  // Supabase returns TIMESTAMPTZ as e.g. "2026-03-12T00:00:00+00:00"; split gives "2026-03-12".
+  const datePart = dateStr.split('T')[0];
+  const y = refDate.getFullYear();
+  const m = String(refDate.getMonth() + 1).padStart(2, '0');
+  const d = String(refDate.getDate()).padStart(2, '0');
+  return datePart === `${y}-${m}-${d}`;
 }
 
 function isInWeek(dateStr, weekDates) {
   if (!dateStr) return false;
   const d = new Date(dateStr);
   const start = weekDates[0];
-  const end = weekDates[4];
+  const end = new Date(weekDates[4]); // copy to avoid mutating the weekDates array
   end.setHours(23, 59, 59);
   return d >= start && d <= end;
 }

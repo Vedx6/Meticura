@@ -2,6 +2,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends
 
+from ..core.config import settings
 from ..routers.auth import get_current_user
 from ..services.db_manager import get_db, get_user_org_id
 from ..services.gitlab_integration import GitLabIntegration
@@ -23,15 +24,15 @@ def _get_org_gitlab_usernames(org_id: Optional[str]) -> List[str]:
 
 def _get_org_gitlab_org(org_id: Optional[str]) -> Optional[str]:
     db = get_db()
-    if not db or not org_id:
-        return None
-    try:
-        result = db.table("organizations").select("gitlab_org").eq("id", org_id).limit(1).execute()
-        if result.data:
-            return result.data[0].get("gitlab_org")
-    except Exception:
-        pass
-    return None
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_org").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_org"):
+                return result.data[0]["gitlab_org"]
+        except Exception:
+            pass
+    # Fall back to the env-configured GITLAB_ORG so activity works without DB setup
+    return settings.GITLAB_ORG or None
 
 
 @router.get("/")
