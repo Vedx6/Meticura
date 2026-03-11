@@ -432,7 +432,8 @@ class CICDForecaster:
 
     # ── Model training ────────────────────────────────────────────────────────
 
-    def train_model(self, df: pd.DataFrame) -> Dict[str, Any]:
+    def train_model(self, df: pd.DataFrame,
+                    data_source: str = "live_gitlab") -> Dict[str, Any]:
         """
         Train a soft-voting ensemble on the pipeline dataset.
         Persists model + scaler to disk. Returns training metrics.
@@ -495,7 +496,8 @@ class CICDForecaster:
 
         _ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
         with open(_CICD_MODEL_PATH, "wb") as fh:
-            pickle.dump({"model": ensemble, "feature_cols": available_features}, fh)
+            pickle.dump({"model": ensemble, "feature_cols": available_features,
+                         "data_source": data_source}, fh)
         with open(_CICD_SCALER_PATH, "wb") as fh:
             pickle.dump(scaler, fh)
 
@@ -506,6 +508,7 @@ class CICDForecaster:
             "failure_rate_in_training": round(float(y.mean()), 4),
             "feature_cols": available_features,
             "model_path": str(_CICD_MODEL_PATH),
+            "data_source": data_source,
         }
 
     # ── Prediction ────────────────────────────────────────────────────────────
@@ -571,6 +574,67 @@ class CICDForecaster:
             score += 0.05
 
         return round(min(score, 0.97), 4)
+
+    def generate_synthetic_training_data(self, n: int = 600) -> pd.DataFrame:
+        """
+        Generate realistic synthetic pipeline records for cold-start model
+        bootstrapping when no live GitLab pipeline history is available.
+
+        Label assignment uses the heuristic scorer plus calibrated Gaussian
+        noise so the trained model learns the same failure signals as the
+        rule-based fallback, but with calibrated probabilities.
+        Generates ~30-35% failure rate matching real-world CI/CD baselines.
+        """
+        rng = np.random.default_rng(42)
+        rows = []
+        for _ in range(n):
+            files_changed  = int(np.clip(rng.lognormal(1.8, 1.2), 1, 200))
+            lines_added    = int(np.clip(
+                files_changed * int(rng.integers(10, 60)) + rng.normal(0, 50), 0, 5000))
+            lines_deleted  = int(np.clip(
+                lines_added * rng.uniform(0.1, 0.9) + rng.normal(0, 20), 0, 5000))
+            dep_changed    = int(rng.random() < 0.15)
+            config_changed = int(rng.random() < 0.10)
+            test_changed   = int(rng.random() < 0.35)
+            num_commits    = int(np.clip(rng.lognormal(0.8, 0.8), 1, 20))
+
+            recent_failure_rate      = round(
+                float(np.clip(rng.beta(1.5, 5.0), 0.0, 1.0)), 4)
+            consecutive_failures     = int(
+                np.clip(int(rng.geometric(0.55)) - 1, 0, 8))
+            hours_since_last_success = round(
+                float(np.clip(rng.lognormal(2.5, 1.5), 0.0, 480.0)), 2)
+            avg_duration             = round(
+                float(np.clip(rng.lognormal(2.3, 0.8), 1.0, 120.0)), 2)
+
+            base_prob = self.heuristic_probability({
+                "recent_failure_rate":  recent_failure_rate,
+                "consecutive_failures": consecutive_failures,
+                "dep_files_changed":    dep_changed,
+                "config_files_changed": config_changed,
+                "files_changed":        files_changed,
+                "lines_added":          lines_added,
+                "lines_deleted":        lines_deleted,
+                "test_files_modified":  test_changed,
+            })
+            noisy_prob = float(np.clip(base_prob + rng.normal(0.0, 0.10), 0.0, 1.0))
+            label = int(rng.random() < noisy_prob)
+
+            rows.append({
+                "files_changed":              files_changed,
+                "lines_added":               lines_added,
+                "lines_deleted":             lines_deleted,
+                "dep_files_changed":         dep_changed,
+                "config_files_changed":      config_changed,
+                "test_files_modified":       test_changed,
+                "num_commits":               num_commits,
+                "recent_failure_rate":       recent_failure_rate,
+                "consecutive_failures":      consecutive_failures,
+                "hours_since_last_success":  hours_since_last_success,
+                "avg_pipeline_duration_mins": avg_duration,
+                "label":                     label,
+            })
+        return pd.DataFrame(rows)
 
     @staticmethod
     def _risk_level(prob: float) -> str:
@@ -689,10 +753,25 @@ class CICDForecaster:
         if retrain:
             df = await self.build_training_dataset(project_id, limit=150)
             if not df.empty:
-                training_result = self.train_model(df)
+                training_result = self.train_model(df, data_source="live_gitlab")
                 training_result["training_rows"] = len(df)
+            elif not _CICD_MODEL_PATH.exists():
+                # No live data and no pre-existing model — bootstrap on synthetic data
+                import logging
+                logging.getLogger("cicd").info(
+                    "No pipeline history for project=%s — training on synthetic baseline",
+                    project_id,
+                )
+                synthetic_df = self.generate_synthetic_training_data(600)
+                training_result = self.train_model(synthetic_df, data_source="synthetic_baseline")
+                training_result["training_rows"] = len(synthetic_df)
+                training_result["note"] = (
+                    "Model trained on synthetic baseline data. "
+                    "Run a full analysis again once pipelines have completed "
+                    "to replace with project-specific training."
+                )
             else:
-                training_result = {"warning": "No historical pipeline data found — using heuristic only"}
+                training_result = {"note": "Using existing model — no new pipeline data found"}
 
         forecast = await self.forecast_next_build(project_id, ref=ref)
         forecast["project_name"] = project_name

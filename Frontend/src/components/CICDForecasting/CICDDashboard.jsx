@@ -153,7 +153,8 @@ export default function CICDDashboard() {
         retrain: true,
       });
       setForecast(res.data);
-      setModelStatus(prev => ({ ...prev, trained: !!res.data?.training?.accuracy }));
+      // Refresh model status after analysis (may have trained or retrained)
+      api.get('/api/v1/cicd/model/status').then(r => setModelStatus(r.data)).catch(() => {});
       // Reload predictions list
       const predsRes = await api.get('/api/v1/cicd/predictions?limit=20');
       setPredictions(predsRes.data.predictions || []);
@@ -229,11 +230,15 @@ export default function CICDDashboard() {
         {modelStatus && (
           <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
             modelStatus.trained
-              ? 'bg-green-50 border-green-200 text-green-700'
+              ? modelStatus.data_source === 'synthetic_baseline'
+                ? 'bg-amber-50 border-amber-200 text-amber-700'
+                : 'bg-green-50 border-green-200 text-green-700'
               : 'bg-slate-50 border-slate-200 text-slate-500'
           }`}>
             <Cpu className="w-3.5 h-3.5" />
-            {modelStatus.trained ? `ML Model: ${modelStatus.model_type || 'Ensemble'}` : 'ML Model: untrained (using heuristic)'}
+            {modelStatus.trained
+              ? `ML Model: ${modelStatus.model_type || 'Ensemble'}`
+              : 'ML Model: untrained (using heuristic)'}
           </span>
         )}
       </header>
