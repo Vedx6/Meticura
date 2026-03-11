@@ -251,3 +251,24 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
 CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);
+
+-- Deadline column on tasks
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;
+
+-- Tickets / complaint system
+CREATE TABLE IF NOT EXISTS tickets (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    org_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    category TEXT DEFAULT 'complaint' CHECK (category IN ('bug','feature','complaint','other')),
+    status TEXT DEFAULT 'open' CHECK (status IN ('open','in_progress','resolved','closed')),
+    priority TEXT DEFAULT 'medium' CHECK (priority IN ('low','medium','high','critical')),
+    submitted_by TEXT NOT NULL,
+    assigned_to TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_tickets_org ON tickets(org_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(org_id, status);
+CREATE INDEX IF NOT EXISTS idx_tickets_submitter ON tickets(submitted_by);

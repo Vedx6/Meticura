@@ -68,6 +68,7 @@ class TaskCreate(BaseModel):
     assignee: Optional[str] = None
     priority: str = "medium"
     project_id: Optional[str] = None
+    deadline: Optional[datetime] = None
 
 
 class TaskUpdate(BaseModel):
@@ -77,6 +78,7 @@ class TaskUpdate(BaseModel):
     status: Optional[str] = None
     is_blocked: Optional[bool] = None
     priority: Optional[str] = None
+    deadline: Optional[datetime] = None
 
 
 class TaskResponse(BaseModel):
@@ -88,6 +90,7 @@ class TaskResponse(BaseModel):
     is_blocked: bool = False
     priority: str = "medium"
     project_id: Optional[str] = None
+    deadline: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

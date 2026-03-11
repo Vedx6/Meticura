@@ -17,6 +17,8 @@ import {
   BarChart3,
   Github,
   Shield,
+  Workflow,
+  Ticket,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -34,6 +36,8 @@ const NAV_ITEMS = [
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/github', label: 'GitHub', icon: Github },
   { to: '/threats', label: 'Threat Modeling', icon: Shield },
+  { to: '/cicd', label: 'CI/CD Forecast', icon: Workflow },
+  { to: '/tickets', label: 'Tickets', icon: Ticket },
 ];
 
 const RISK_ICONS = {

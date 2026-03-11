@@ -3,6 +3,7 @@
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from ..models.org_schemas import (
     AddMemberRequest,
@@ -23,6 +24,10 @@ from ..services.org_service import OrgService
 from ..services.db_manager import get_db
 
 router = APIRouter(prefix="/org", tags=["Organization"])
+
+
+class JoinOrgRequest(BaseModel):
+    slug: str
 
 
 # ── helpers ──────────────────────────────────────────────────
@@ -76,6 +81,55 @@ async def get_current_org(current_user: dict = Depends(get_current_user)):
 async def get_profile(current_user: dict = Depends(get_current_user)):
     service = OrgService()
     return await service.get_user_profile(current_user["email"])
+
+
+@router.post("/join")
+async def join_org(body: JoinOrgRequest, current_user: dict = Depends(get_current_user)):
+    """Join an existing org by slug. Only succeeds if user is already a member."""
+    db = get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    org_result = db.table("organizations").select("id, name, slug").eq("slug", body.slug).limit(1).execute()
+    if not org_result.data:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    org = org_result.data[0]
+    user_result = db.table("users").select("id, org_id").eq("email", current_user["email"]).limit(1).execute()
+    if not user_result.data:
+        raise HTTPException(status_code=404, detail="User not found")
+    user = user_result.data[0]
+    if user.get("org_id") and str(user["org_id"]) != str(org["id"]):
+        raise HTTPException(status_code=403, detail="You are already in a different organization")
+    member_check = (
+        db.table("users")
+        .select("id, role")
+        .eq("org_id", org["id"])
+        .eq("email", current_user["email"])
+        .limit(1)
+        .execute()
+    )
+    if not member_check.data:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of this organization. Ask an admin to add you.",
+        )
+    return {"org": org, "role": member_check.data[0].get("role", "member"), "message": "Access granted"}
+
+
+@router.get("/check-access")
+async def check_access(current_user: dict = Depends(get_current_user)):
+    """Check if the current user has org access."""
+    db = get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    result = db.table("users").select("org_id, role").eq("email", current_user["email"]).limit(1).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="User not found")
+    user = result.data[0]
+    return {
+        "has_org": bool(user.get("org_id")),
+        "role": user.get("role", "member"),
+        "org_id": user.get("org_id"),
+    }
 
 
 # ── Members ──────────────────────────────────────────────────

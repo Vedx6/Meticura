@@ -18,7 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import auth, chat, cicd, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, webhooks, workload, analytics, github_connect, threats
+from .routers import auth, chat, cicd, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, tickets, webhooks, workload, analytics, github_connect, threats
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
@@ -28,6 +28,7 @@ app.include_router(risk.router, prefix=settings.API_V1_PREFIX)
 app.include_router(workload.router, prefix=settings.API_V1_PREFIX)
 app.include_router(webhooks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(projects.router, prefix=settings.API_V1_PREFIX)
+app.include_router(tickets.router, prefix=settings.API_V1_PREFIX)
 app.include_router(knowledge.router, prefix=settings.API_V1_PREFIX)
 app.include_router(org.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ml_pipeline.router, prefix=settings.API_V1_PREFIX)

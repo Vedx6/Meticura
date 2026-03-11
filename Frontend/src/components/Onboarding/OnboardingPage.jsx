@@ -5,109 +5,139 @@ import {
   Building2,
   Check,
   GitlabIcon as Gitlab,
+  Link,
   Loader2,
+  LogIn,
   Plus,
+  ShieldAlert,
   TrendingUp,
   UserPlus,
   Users,
 } from 'lucide-react';
 import api from '../../services/api';
 
-const STEPS = [
-  { id: 1, label: 'Create Organization', icon: Building2 },
-  { id: 2, label: 'Add Team Members', icon: Users },
-  { id: 3, label: 'Ready to Go', icon: Check },
-];
+// ─────────────────────────────────────────────────────────────
+// Steps:  choose → (join | create-org → connect-gitlab) → add-members → done
+// ─────────────────────────────────────────────────────────────
+
+const STEP_META = {
+  choose:         { label: 'Choose Path',        icon: Building2 },
+  'create-org':   { label: 'Create Org',          icon: Building2 },
+  'connect-gitlab': { label: 'Connect GitLab',   icon: Gitlab },
+  'add-members':  { label: 'Add Team Members',    icon: Users },
+  done:           { label: 'Ready to Go',         icon: Check },
+};
+
+const CREATE_STEPS   = ['choose', 'create-org', 'connect-gitlab', 'add-members', 'done'];
+const JOIN_STEPS     = ['choose', 'join'];
 
 const OnboardingPage = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
+  const [step, setStep]       = useState('choose');
+  const [path, setPath]       = useState(null); // 'create' | 'join'
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError]     = useState('');
 
-  // Step 1 state
-  const [orgName, setOrgName] = useState('');
+  // create-org state
+  const [orgName, setOrgName]     = useState('');
   const [gitlabOrg, setGitlabOrg] = useState('');
-  const [orgId, setOrgId] = useState(null);
+  const [orgId, setOrgId]         = useState(null);
+  const [orgSlug, setOrgSlug]     = useState('');
 
-  // Step 2 state
-  const [members, setMembers] = useState([]);
+  // join state
+  const [joinSlug, setJoinSlug]   = useState('');
+  const [joinDenied, setJoinDenied] = useState(false);
+  const [joinOrgName, setJoinOrgName] = useState('');
+
+  // add-members state
+  const [members, setMembers]   = useState([]);
   const [memberForm, setMemberForm] = useState({
-    email: '',
-    full_name: '',
-    gitlab_username: '',
-    role: 'member',
-    password: '',
+    email: '', full_name: '', gitlab_username: '', role: 'member', password: '',
   });
-  const [ghPreview, setGhPreview] = useState(null);
-  const [ghLoading, setGhLoading] = useState(false);
+  const [ghPreview, setGhPreview]   = useState(null);
+  const [ghLoading, setGhLoading]   = useState(false);
 
+  // ── helpers ─────────────────────────────────────────────────
+  const clearError = () => setError('');
+
+  const lookupGitlab = async (username) => {
+    if (!username || username.length < 2) { setGhPreview(null); return; }
+    setGhLoading(true);
+    try {
+      const res = await api.get(`/api/v1/org/gitlab/${encodeURIComponent(username)}`);
+      setGhPreview(res.data);
+    } catch { setGhPreview(null); }
+    finally { setGhLoading(false); }
+  };
+
+  // ── handlers ────────────────────────────────────────────────
   const handleCreateOrg = async (e) => {
     e.preventDefault();
     if (!orgName.trim()) return;
-    setError('');
-    setLoading(true);
+    clearError(); setLoading(true);
     try {
       const res = await api.post('/api/v1/org/create', {
         name: orgName.trim(),
         gitlab_org: gitlabOrg.trim() || null,
       });
       setOrgId(res.data.id);
-      setStep(2);
+      setOrgSlug(res.data.slug || '');
+      setStep('connect-gitlab');
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Failed to create organization');
-    } finally {
-      setLoading(false);
-    }
+      const d = err.response?.data?.detail;
+      setError(typeof d === 'string' ? d : 'Failed to create organization');
+    } finally { setLoading(false); }
   };
 
-  const lookupGitlab = async (username) => {
-    if (!username || username.length < 2) {
-      setGhPreview(null);
-      return;
-    }
-    setGhLoading(true);
+  const handleJoinOrg = async (e) => {
+    e.preventDefault();
+    if (!joinSlug.trim()) return;
+    clearError(); setLoading(true);
     try {
-      const res = await api.get(`/api/v1/org/gitlab/${encodeURIComponent(username)}`);
-      setGhPreview(res.data);
-    } catch {
-      setGhPreview(null);
-    } finally {
-      setGhLoading(false);
-    }
+      const res = await api.post('/api/v1/org/join', { slug: joinSlug.trim() });
+      setJoinOrgName(res.data.org?.name || joinSlug);
+      // Refresh auth context by reloading — the ProtectedRoute will now let through
+      navigate('/');
+      window.location.reload();
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 403 || status === 401) {
+        setJoinDenied(true);
+      } else if (status === 404) {
+        setError('Organization not found. Check the slug and try again.');
+      } else {
+        const d = err.response?.data?.detail;
+        setError(typeof d === 'string' ? d : 'Failed to join organization');
+      }
+    } finally { setLoading(false); }
   };
 
   const handleAddMember = async (e) => {
     e.preventDefault();
     if (!memberForm.email || !memberForm.gitlab_username || !memberForm.password) return;
-    setError('');
-    setLoading(true);
+    clearError(); setLoading(true);
     try {
       const res = await api.post('/api/v1/org/members', memberForm);
       setMembers((prev) => [...prev, res.data]);
       setMemberForm({ email: '', full_name: '', gitlab_username: '', role: 'member', password: '' });
       setGhPreview(null);
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      if (Array.isArray(detail)) {
-        setError(detail.map((e) => e.msg).join('; '));
-      } else {
-        setError(typeof detail === 'string' ? detail : 'Failed to add member');
-      }
-    } finally {
-      setLoading(false);
-    }
+      const d = err.response?.data?.detail;
+      setError(Array.isArray(d) ? d.map((e) => e.msg).join('; ') : (typeof d === 'string' ? d : 'Failed to add member'));
+    } finally { setLoading(false); }
   };
 
-  const handleFinish = () => {
-    navigate('/');
-    window.location.reload();
-  };
+  const handleFinish = () => { navigate('/'); window.location.reload(); };
 
+  // ── step indicator (only for create path) ─────────────────
+  const stepsForPath = path === 'create' ? CREATE_STEPS : JOIN_STEPS;
+  const stepIndex    = stepsForPath.indexOf(step);
+
+  // ── render ──────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+
         {/* Header */}
         <div className="px-8 py-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white">
           <div className="flex items-center gap-3 mb-4">
@@ -116,35 +146,31 @@ const OnboardingPage = () => {
             </div>
             <h1 className="text-2xl font-bold">Welcome to Meticura</h1>
           </div>
-          <p className="text-indigo-100 text-sm">Set up your organization to get started with AI-powered project intelligence.</p>
+          <p className="text-indigo-100 text-sm">AI-powered project intelligence for engineering teams.</p>
 
           {/* Step indicator */}
-          <div className="flex items-center gap-2 mt-6">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              const isActive = step === s.id;
-              const isComplete = step > s.id;
-              return (
-                <React.Fragment key={s.id}>
-                  <div
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                      isActive
-                        ? 'bg-white text-indigo-700'
-                        : isComplete
-                          ? 'bg-white/30 text-white'
-                          : 'bg-white/10 text-indigo-200'
-                    }`}
-                  >
-                    {isComplete ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
-                    <span className="hidden sm:inline">{s.label}</span>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 rounded ${step > s.id ? 'bg-white/50' : 'bg-white/10'}`} />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
+          {path && (
+            <div className="flex items-center gap-2 mt-5">
+              {stepsForPath.map((s, i) => {
+                const Icon = STEP_META[s]?.icon || Check;
+                const isActive   = s === step;
+                const isComplete = i < stepIndex;
+                return (
+                  <React.Fragment key={s}>
+                    <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      isActive ? 'bg-white text-indigo-700' : isComplete ? 'bg-white/30 text-white' : 'bg-white/10 text-indigo-200'
+                    }`}>
+                      {isComplete ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                      <span className="hidden sm:inline">{STEP_META[s]?.label}</span>
+                    </div>
+                    {i < stepsForPath.length - 1 && (
+                      <div className={`flex-1 h-0.5 rounded ${i < stepIndex ? 'bg-white/50' : 'bg-white/10'}`} />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Body */}
@@ -153,79 +179,203 @@ const OnboardingPage = () => {
             <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">{error}</div>
           )}
 
-          {/* STEP 1: Create Organization */}
-          {step === 1 && (
-            <form onSubmit={handleCreateOrg} className="space-y-5">
+          {/* ── STEP: choose ── */}
+          {step === 'choose' && (
+            <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Create Your Organization</h2>
-                <p className="text-sm text-slate-500">This is your team workspace where members and projects live.</p>
+                <h2 className="text-xl font-bold text-slate-800 mb-1">Get Started</h2>
+                <p className="text-sm text-slate-500">Create a new organization or join an existing one.</p>
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  onClick={() => { setPath('create'); setStep('create-org'); }}
+                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-left"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-100 group-hover:bg-indigo-200 flex items-center justify-center transition-colors">
+                    <Building2 className="w-7 h-7 text-indigo-600" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-800 text-center">Create Organization</p>
+                    <p className="text-xs text-slate-500 text-center mt-1">Set up your team workspace and become admin</p>
+                  </div>
+                </button>
 
+                <button
+                  onClick={() => { setPath('join'); setStep('join'); }}
+                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition-all text-left"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition-colors">
+                    <LogIn className="w-7 h-7 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-800 text-center">Join Organization</p>
+                    <p className="text-xs text-slate-500 text-center mt-1">Enter a slug if your admin added you</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── STEP: join ── */}
+          {step === 'join' && !joinDenied && (
+            <form onSubmit={handleJoinOrg} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Organization Name *</label>
+                <h2 className="text-xl font-bold text-slate-800 mb-1">Join Your Organization</h2>
+                <p className="text-sm text-slate-500">Ask your admin for the organization slug (found in settings).</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Organization Slug *</label>
                 <input
                   type="text"
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                  placeholder="e.g., Acme Engineering"
+                  value={joinSlug}
+                  onChange={(e) => setJoinSlug(e.target.value)}
+                  placeholder="e.g., acme-engineering"
                   required
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  GitLab Group
-                  <span className="text-slate-400 font-normal ml-1">(optional)</span>
-                </label>
-                <div className="relative">
-                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={gitlabOrg}
-                    onChange={(e) => setGitlabOrg(e.target.value)}
-                    placeholder="gitlab-group-name"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  />
-                </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { setPath(null); setStep('choose'); setError(''); }}
+                  className="px-4 py-3 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                  Back
+                </button>
+                <button type="submit" disabled={loading || !joinSlug.trim()}
+                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                  Join
+                </button>
               </div>
-
-              <button
-                type="submit"
-                disabled={loading || !orgName.trim()}
-                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                Create &amp; Continue
-              </button>
             </form>
           )}
 
-          {/* STEP 2: Add Team Members */}
-          {step === 2 && (
-            <div className="space-y-6">
+          {/* ── STEP: join → DENIED ── */}
+          {step === 'join' && joinDenied && (
+            <div className="text-center space-y-5 py-4">
+              <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-10 h-10 text-red-500" />
+              </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Add Team Members</h2>
+                <h2 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h2>
+                <p className="text-slate-500 text-sm">
+                  You are not a member of <strong className="text-slate-700">{joinSlug}</strong>.<br />
+                  Ask your organization admin to add your email first, then try again.
+                </p>
+              </div>
+              <button onClick={() => { setJoinDenied(false); setJoinSlug(''); clearError(); }}
+                className="px-6 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* ── STEP: create-org ── */}
+          {step === 'create-org' && (
+            <form onSubmit={handleCreateOrg} className="space-y-5">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 mb-1">Create Your Organization</h2>
+                <p className="text-sm text-slate-500">This is your team workspace. You will be the admin.</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Organization Name *</label>
+                <input type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)}
+                  placeholder="e.g., Acme Engineering" required
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  GitLab Group <span className="text-slate-400 font-normal ml-1">(optional — add now or later)</span>
+                </label>
+                <div className="relative">
+                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+                  <input type="text" value={gitlabOrg} onChange={(e) => setGitlabOrg(e.target.value)}
+                    placeholder="gitlab-group-name"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { setPath(null); setStep('choose'); setError(''); }}
+                  className="px-4 py-3 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                  Back
+                </button>
+                <button type="submit" disabled={loading || !orgName.trim()}
+                  className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                  Create &amp; Continue
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* ── STEP: connect-gitlab ── */}
+          {step === 'connect-gitlab' && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 mb-1">Connect GitLab</h2>
                 <p className="text-sm text-slate-500">
-                  Add your developers with their GitLab accounts. We&apos;ll fetch their skills and contributions.
+                  Meticura uses the GitLab API to fetch commits, contributors, and pipeline data in real time.
                 </p>
               </div>
 
-              {/* Already added members */}
+              {gitlabOrg ? (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-xl flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-green-800">GitLab group set: <span className="font-normal">{gitlabOrg}</span></p>
+                    <p className="text-xs text-green-600 mt-0.5">Meticura will sync commits, MRs, and pipeline events automatically.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700">
+                  No GitLab group added yet — you can add one from <strong>Settings</strong> after onboarding.
+                </div>
+              )}
+
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Link className="w-4 h-4 text-indigo-500" /> Webhook Setup (optional but recommended)
+                </div>
+                <p className="text-xs text-slate-500">
+                  In your GitLab group → <em>Settings → Webhooks</em>, add the URL below to receive real-time push &amp; pipeline events.
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 truncate">
+                    {window.location.origin}/api/v1/webhooks/gitlab
+                  </code>
+                  <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/api/v1/webhooks/gitlab`)}
+                    className="px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                    Copy
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400">Trigger events: <strong>Push events</strong> &amp; <strong>Pipeline events</strong></p>
+              </div>
+
+              <button onClick={() => setStep('add-members')}
+                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                Continue <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* ── STEP: add-members ── */}
+          {step === 'add-members' && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 mb-1">Add Team Members</h2>
+                <p className="text-sm text-slate-500">Add team members with their GitLab accounts. Assign roles (admin / manager / member).</p>
+              </div>
+
               {members.length > 0 && (
                 <div className="space-y-2">
                   {members.map((m, i) => (
                     <div key={i} className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-xl">
-                      {m.avatar_url ? (
-                        <img src={m.avatar_url} alt="" className="w-8 h-8 rounded-full" />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">
-                          {(m.full_name || m.email || '?')[0].toUpperCase()}
-                        </div>
-                      )}
+                      {m.avatar_url
+                        ? <img src={m.avatar_url} alt="" className="w-8 h-8 rounded-full" />
+                        : <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">
+                            {(m.full_name || m.email || '?')[0].toUpperCase()}
+                          </div>}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-slate-800 truncate">{m.full_name || m.email}</p>
-                        <p className="text-xs text-slate-500">{m.gitlab_username && `@${m.gitlab_username}`} &middot; {m.role}</p>
+                        <p className="text-xs text-slate-500">{m.gitlab_username && `@${m.gitlab_username}`} · <span className="capitalize">{m.role}</span></p>
                       </div>
                       <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
                     </div>
@@ -233,78 +383,41 @@ const OnboardingPage = () => {
                 </div>
               )}
 
-              {/* Add member form */}
               <form onSubmit={handleAddMember} className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1">
-                  <UserPlus className="w-4 h-4 text-indigo-500" />
-                  Add a Member
+                  <UserPlus className="w-4 h-4 text-indigo-500" /> Add a Member
                 </div>
-
                 <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Full Name"
-                    value={memberForm.full_name}
+                  <input type="text" placeholder="Full Name" value={memberForm.full_name}
                     onChange={(e) => setMemberForm({ ...memberForm, full_name: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <input
-                    type="email"
-                    placeholder="Email *"
-                    required
-                    value={memberForm.email}
+                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="email" placeholder="Email *" required value={memberForm.email}
                     onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
-
                 <div className="grid grid-cols-2 gap-3">
                   <div className="relative">
                     <Gitlab className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="GitLab Username *"
-                      required
-                      value={memberForm.gitlab_username}
-                      onChange={(e) => {
-                        setMemberForm({ ...memberForm, gitlab_username: e.target.value });
-                      }}
+                    <input type="text" placeholder="GitLab Username *" required value={memberForm.gitlab_username}
+                      onChange={(e) => setMemberForm({ ...memberForm, gitlab_username: e.target.value })}
                       onBlur={() => lookupGitlab(memberForm.gitlab_username)}
-                      className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                      className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   </div>
-                  <select
-                    value={memberForm.role}
-                    onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
+                  <select value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}
+                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="member">Member</option>
                     <option value="manager">Manager</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
+                <input type="password" placeholder="Initial Password *" required minLength={8}
+                  value={memberForm.password} onChange={(e) => setMemberForm({ ...memberForm, password: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
 
-                <input
-                  type="password"
-                  placeholder="Initial Password *"
-                  required
-                  minLength={8}
-                  value={memberForm.password}
-                  onChange={(e) => setMemberForm({ ...memberForm, password: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-
-                {/* GitLab preview */}
-                {ghLoading && (
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <Loader2 className="w-3 h-3 animate-spin" /> Looking up GitLab profile...
-                  </div>
-                )}
+                {ghLoading && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Looking up GitLab profile...</p>}
                 {ghPreview && (
                   <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200">
-                    {ghPreview.avatar_url && (
-                      <img src={ghPreview.avatar_url} alt="" className="w-10 h-10 rounded-full" />
-                    )}
+                    {ghPreview.avatar_url && <img src={ghPreview.avatar_url} alt="" className="w-10 h-10 rounded-full" />}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-slate-800">{ghPreview.username}</p>
                       <div className="flex items-center gap-3 mt-0.5">
@@ -314,9 +427,7 @@ const OnboardingPage = () => {
                       {ghPreview.top_languages?.length > 0 && (
                         <div className="flex gap-1 mt-1 flex-wrap">
                           {ghPreview.top_languages.slice(0, 6).map((lang) => (
-                            <span key={lang} className="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 text-[9px] font-bold rounded">
-                              {lang}
-                            </span>
+                            <span key={lang} className="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 text-[9px] font-bold rounded">{lang}</span>
                           ))}
                         </div>
                       )}
@@ -324,60 +435,46 @@ const OnboardingPage = () => {
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
+                <button type="submit" disabled={loading}
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   Add Member
                 </button>
               </form>
 
-              {/* Continue */}
-              <div className="flex justify-between items-center pt-2">
-                <button
-                  onClick={() => setStep(3)}
-                  className="text-sm text-slate-500 hover:text-slate-700 transition-colors"
-                >
-                  Skip for now
-                </button>
-                <button
-                  onClick={() => setStep(3)}
-                  className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2"
-                >
-                  Continue <ArrowRight className="w-4 h-4" />
+              <div className="flex justify-between items-center pt-1">
+                <button onClick={() => setStep('connect-gitlab')}
+                  className="text-sm text-slate-500 hover:text-slate-700 transition-colors">← Back</button>
+                <button onClick={() => setStep('done')}
+                  className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2">
+                  {members.length > 0 ? 'Continue' : 'Skip for now'} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           )}
 
-          {/* STEP 3: All Done */}
-          {step === 3 && (
+          {/* ── STEP: done ── */}
+          {step === 'done' && (
             <div className="text-center space-y-6 py-4">
               <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto">
                 <Check className="w-10 h-10 text-green-600" />
               </div>
-
               <div>
                 <h2 className="text-2xl font-bold text-slate-800 mb-2">You&apos;re All Set!</h2>
                 <p className="text-slate-500">
-                  Your organization <strong className="text-slate-800">{orgName}</strong> is ready.
+                  <strong className="text-slate-800">{orgName}</strong> is ready.
                   {members.length > 0 && (
-                    <> You&apos;ve added <strong className="text-indigo-600">{members.length} team member{members.length > 1 ? 's' : ''}</strong>.</>
+                    <> You&apos;ve added <strong className="text-indigo-600">{members.length} member{members.length > 1 ? 's' : ''}</strong>.</>
                   )}
                 </p>
               </div>
-
               <div className="grid grid-cols-3 gap-4 text-center">
                 <div className="p-4 bg-indigo-50 rounded-xl">
                   <div className="text-2xl font-black text-indigo-600">{members.length + 1}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">Team Members</div>
                 </div>
                 <div className="p-4 bg-green-50 rounded-xl">
-                  <div className="text-2xl font-black text-green-600">
-                    {members.filter((m) => m.gitlab_username).length + (gitlabOrg ? 1 : 0)}
-                  </div>
+                  <div className="text-2xl font-black text-green-600">{gitlabOrg ? '✓' : '–'}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">GitLab Connected</div>
                 </div>
                 <div className="p-4 bg-amber-50 rounded-xl">
@@ -385,11 +482,8 @@ const OnboardingPage = () => {
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">Insights Ready</div>
                 </div>
               </div>
-
-              <button
-                onClick={handleFinish}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2"
-              >
+              <button onClick={handleFinish}
+                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2">
                 Go to Dashboard <ArrowRight className="w-5 h-5" />
               </button>
             </div>
