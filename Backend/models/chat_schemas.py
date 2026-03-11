@@ -24,6 +24,7 @@ class ChatResponse(BaseModel):
 class ChatHistoryItem(BaseModel):
     id: str
     session_id: str
+    org_id: Optional[str] = None
     role: str
     content: str
     created_at: datetime
@@ -49,3 +50,9 @@ class SuggestionResponse(BaseModel):
     severity: str
     is_dismissed: bool = False
     created_at: Optional[datetime] = None
+
+
+class ChatSummaryResponse(BaseModel):
+    session_id: str
+    summary: str
+    message_count: int

@@ -35,7 +35,7 @@ const KanbanBoard = () => {
       if (list.length > 0) setSelectedProject(list[0].id);
     } catch {
       // demo fallback
-      setProjects([{ id: 'demo', name: 'Meticura Platform' }]);
+      setProjects([{ id: 'demo', name: 'Traksha Platform' }]);
       setSelectedProject('demo');
       setTasks(DEMO_TASKS);
     }

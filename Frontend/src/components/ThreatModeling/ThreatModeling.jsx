@@ -106,7 +106,7 @@ const NewModelModal = ({ open, onClose, onCreated }) => {
               value={form.app_name}
               onChange={(e) => setForm({ ...form, app_name: e.target.value })}
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-              placeholder="e.g. Meticura Dashboard"
+              placeholder="e.g. Traksha Dashboard"
             />
           </div>
 

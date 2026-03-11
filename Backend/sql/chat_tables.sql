@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS chat_history (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     session_id TEXT,
     user_email TEXT,
+    org_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
     role TEXT,
     content TEXT
 );

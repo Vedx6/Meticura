@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { History, Loader2, MessageSquare, Plus, Send } from 'lucide-react';
+import { History, Loader2, MessageSquare, Plus, Send, Sparkles, X } from 'lucide-react';
 import api from '../../services/api';
 import ChatHistory from './ChatHistory';
 import ProactiveSuggestion from './ProactiveSuggestion';
@@ -10,6 +10,8 @@ const ChatWidget = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState(() => `session_${Date.now()}`);
   const [showHistory, setShowHistory] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -22,12 +24,12 @@ const ChatWidget = () => {
       try {
         const response = await api.post('/api/v1/chat/', {
           messages: [{ role: 'user', content: 'Generate a brief project summary: current PR risk level, team workload status, recent activity highlights, and any critical issues. Be concise (3-4 sentences).' }],
-          context: "The current project is 'Meticura Platform' on GitLab.",
+          context: "You are an AI assistant for the Traksha engineering intelligence platform.",
           session_id: sessionId,
         });
         setMessages([{ role: 'assistant', content: response.data.response }]);
       } catch {
-        setMessages([{ role: 'assistant', content: 'Welcome to Meticura AI Assistant! Ask me about sprint health, PR risks, or team workload.' }]);
+        setMessages([{ role: 'assistant', content: 'Welcome to Traksha AI Assistant! Ask me about sprint health, PR risks, or team workload.' }]);
       } finally {
         setIsLoading(false);
       }
@@ -50,7 +52,7 @@ const ChatWidget = () => {
     try {
       const response = await api.post('/api/v1/chat/', {
         messages: [...messages, userMessage].slice(-10),
-        context: "The current project is 'Meticura Platform' on GitLab.",
+        context: "You are an AI assistant for the Traksha engineering intelligence platform.",
         session_id: sessionId,
       });
 
@@ -66,8 +68,23 @@ const ChatWidget = () => {
     }
   };
 
+  const handleSummarize = async () => {
+    if (messages.length === 0) return;
+    setIsSummarizing(true);
+    setSummary(null);
+    try {
+      const response = await api.post(`/api/v1/chat/summary/${sessionId}`);
+      setSummary(response.data.summary);
+    } catch {
+      setSummary('Could not generate summary. Please try again.');
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
   const startNewSession = () => {
     setMessages([]);
+    setSummary(null);
     setSessionId(`session_${Date.now()}`);
     setShowHistory(false);
   };
@@ -82,6 +99,7 @@ const ChatWidget = () => {
 
       setSessionId(selectedSessionId);
       setMessages(historyMessages);
+      setSummary(null);
       setShowHistory(false);
     } catch {
       setShowHistory(false);
@@ -93,10 +111,21 @@ const ChatWidget = () => {
       <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
         <h3 className="font-bold text-slate-800 flex items-center gap-2">
           <MessageSquare className="w-5 h-5 text-indigo-500" />
-          Meticura AI Assistant
+          Traksha AI Assistant
         </h3>
 
         <div className="flex gap-1">
+          <button
+            onClick={handleSummarize}
+            disabled={isSummarizing || messages.length === 0}
+            className="p-2 hover:bg-indigo-100 rounded-lg text-slate-400 hover:text-indigo-600 transition-colors disabled:opacity-40"
+            title="Summarize this conversation"
+          >
+            {isSummarizing
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : <Sparkles className="w-4 h-4" />}
+          </button>
+
           <button
             onClick={() => setShowHistory((prev) => !prev)}
             className="p-2 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
@@ -118,6 +147,21 @@ const ChatWidget = () => {
       {showHistory && (
         <div className="border-b border-slate-100">
           <ChatHistory onSelectSession={loadSession} currentSessionId={sessionId} />
+        </div>
+      )}
+
+      {summary && (
+        <div className="mx-4 mt-3 p-4 bg-indigo-50 border border-indigo-200 rounded-2xl relative">
+          <button
+            onClick={() => setSummary(null)}
+            className="absolute top-2 right-2 p-1 hover:bg-indigo-100 rounded-lg text-indigo-400"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+          <p className="text-xs font-bold text-indigo-700 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" /> Gemini Summary
+          </p>
+          <p className="text-sm text-indigo-800 whitespace-pre-wrap leading-relaxed">{summary}</p>
         </div>
       )}
 
@@ -182,3 +226,4 @@ const ChatWidget = () => {
 };
 
 export default ChatWidget;
+

@@ -20,7 +20,7 @@ const Navbar = ({ onConnectGitlab }) => {
           <div className="bg-indigo-600 p-2 rounded-lg">
             <TrendingUp className="text-white w-6 h-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-800">Meticura Intelligence</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-800">Traksha Intelligence</h1>
         </div>
         <div className="flex items-center gap-4">
           <button

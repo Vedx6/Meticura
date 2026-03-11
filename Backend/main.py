@@ -86,6 +86,16 @@ async def apply_migrations():
         db = get_db()
         if db:
             db.rpc("exec_sql", {"sql": """
+                ALTER TABLE chat_history ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id) ON DELETE CASCADE;
+            """}).execute()
+    except Exception:
+        pass
+
+    try:
+        from .services.db_manager import get_db
+        db = get_db()
+        if db:
+            db.rpc("exec_sql", {"sql": """
                 CREATE TABLE IF NOT EXISTS tickets (
                     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                     org_id UUID REFERENCES organizations(id),

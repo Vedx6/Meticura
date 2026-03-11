@@ -166,7 +166,7 @@ const OnboardingPage = () => {
             <div className="bg-white/20 p-2 rounded-lg">
               <TrendingUp className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold">Welcome to Meticura</h1>
+            <h1 className="text-2xl font-bold">Welcome to Traksha</h1>
           </div>
           <p className="text-indigo-100 text-sm">AI-powered project intelligence for engineering teams.</p>
 
@@ -334,7 +334,7 @@ const OnboardingPage = () => {
               <div>
                 <h2 className="text-xl font-bold text-slate-800 mb-1">Connect GitLab</h2>
                 <p className="text-sm text-slate-500">
-                  Meticura fetches commits, MRs, and pipeline data directly from the GitLab API — no webhook setup required.
+                  Traksha fetches commits, MRs, and pipeline data directly from the GitLab API — no webhook setup required.
                 </p>
               </div>
 

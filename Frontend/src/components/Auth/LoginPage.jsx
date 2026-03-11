@@ -39,7 +39,7 @@ const LoginPage = () => {
           <div className="bg-indigo-600 p-2 rounded-lg">
             <TrendingUp className="text-white w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Meticura</h1>
+          <h1 className="text-2xl font-bold text-slate-800">Traksha</h1>
         </div>
 
         <h2 className="text-xl font-bold text-slate-800 mb-6 text-center">Sign In</h2>
