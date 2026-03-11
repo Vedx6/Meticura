@@ -178,4 +178,75 @@ async def gitlab_webhook(
     except Exception as exc:
         print(f"Post-webhook processing error: {exc}")
 
+    # CI/CD failure forecasting — triggered by Pipeline Hook and Push Hook
+    if event_type in ("pipeline", "push"):
+        try:
+            await _run_cicd_forecast(event_type, payload)
+        except Exception as exc:
+            print(f"CI/CD forecast error: {exc}")
+
     return {"status": "success", "event": event_type, "message": f"{event_type} event processed"}
+
+
+async def _run_cicd_forecast(event_type: str, payload: dict) -> None:
+    """
+    Extract the GitLab project ID and branch from the webhook payload, then
+    run a CI/CD failure forecast.  Emits a notification if the probability
+    crosses the warning/critical threshold.
+    """
+    from ..services.cicd_forecaster import CICDForecaster
+
+    project_id: Optional[str] = None
+    ref: str = "main"
+
+    if event_type == "pipeline":
+        # GitLab Pipeline Hook payload
+        obj = payload.get("object_attributes", {})
+        project = payload.get("project", {})
+        project_id = str(project.get("id") or payload.get("project_id", ""))
+        ref = obj.get("ref") or project.get("default_branch", "main")
+
+    elif event_type == "push":
+        # GitLab Push Hook payload
+        project_id = str(payload.get("project_id") or payload.get("project", {}).get("id", ""))
+        raw_ref = payload.get("ref", "refs/heads/main")
+        # Strip "refs/heads/" prefix
+        ref = raw_ref.replace("refs/heads/", "").replace("refs/tags/", "") or "main"
+
+    if not project_id or project_id == "0":
+        return
+
+    forecaster = CICDForecaster()
+    forecast = await forecaster.forecast_next_build(project_id=project_id, ref=ref)
+
+    # Enrich with project name if available
+    try:
+        project_info = await forecaster.fetch_project_info(project_id)
+        forecast["project_name"] = (
+            project_info.get("path_with_namespace")
+            or project_info.get("name")
+            or project_id
+        )
+    except Exception:
+        forecast["project_name"] = project_id
+
+    # Persist and notify
+    await forecaster._persist_prediction(forecast, {})
+    await forecaster.maybe_notify(forecast)
+
+    # Broadcast forecast via WebSocket
+    try:
+        from ..core.websocket_manager import manager
+        await manager.broadcast({
+            "type": "cicd_forecast",
+            "data": {
+                "project_id": project_id,
+                "project_name": forecast.get("project_name", project_id),
+                "ref": ref,
+                "failure_probability": forecast.get("failure_probability", 0.0),
+                "risk_level": forecast.get("risk_level", "low"),
+                "prediction_method": forecast.get("prediction_method", "heuristic"),
+            },
+        })
+    except Exception:
+        pass

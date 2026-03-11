@@ -213,3 +213,41 @@ CREATE INDEX IF NOT EXISTS idx_assignments_task ON task_assignments(task_id);
 -- ============================================================
 ALTER TABLE team_workload ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id);
 CREATE INDEX IF NOT EXISTS idx_workload_org ON team_workload(org_id);
+
+-- ============================================================
+-- CI/CD FAILURE FORECASTING
+-- ============================================================
+
+-- Stores one prediction per forecast run (one per project+ref+event)
+CREATE TABLE IF NOT EXISTS cicd_predictions (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    project_name TEXT,
+    ref TEXT NOT NULL DEFAULT 'main',
+    commit_sha TEXT,
+    failure_probability FLOAT NOT NULL,
+    risk_level TEXT NOT NULL CHECK (risk_level IN ('low', 'medium', 'high', 'critical')),
+    prediction_method TEXT DEFAULT 'heuristic',  -- 'ml_ensemble' | 'heuristic'
+    signals JSONB DEFAULT '{}',                 -- all extracted features
+    model_accuracy FLOAT,                       -- accuracy of the ML model at train time
+    training_samples INT,                       -- how many historical pipelines were used
+    forecast_for TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_cicd_project ON cicd_predictions(project_id);
+CREATE INDEX IF NOT EXISTS idx_cicd_ref ON cicd_predictions(project_id, ref);
+CREATE INDEX IF NOT EXISTS idx_cicd_created ON cicd_predictions(created_at DESC);
+
+-- Notifications table (if not already created by another migration)
+CREATE TABLE IF NOT EXISTS notifications (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT,
+    category TEXT DEFAULT 'system',
+    severity TEXT DEFAULT 'info' CHECK (severity IN ('info', 'warning', 'critical')),
+    link TEXT,
+    read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
+CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);
