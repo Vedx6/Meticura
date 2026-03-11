@@ -3,12 +3,15 @@ for an organization's projects and team members by their gitlab_username."""
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
 
 from ..core.config import settings
+
+_log = logging.getLogger("gitlab")
 
 # Supports self-hosted GitLab via GITLAB_URL env var
 GITLAB_API = f"{settings.GITLAB_URL.rstrip('/')}/api/v4"
@@ -71,6 +74,8 @@ class GitLabIntegration:
             self._headers["PRIVATE-TOKEN"] = token
         # Allow per-instance override (from org.gitlab_url), otherwise use module-level default
         self._api_base = f"{base_url.rstrip('/')}/api/v4" if base_url else GITLAB_API
+        _log.info("GitLabIntegration init: api_base=%s token=%s",
+                  self._api_base, "set" if self._headers.get("PRIVATE-TOKEN") else "NOT SET")
 
     # ── User / Member ────────────────────────────────────────
 
@@ -314,11 +319,14 @@ class GitLabIntegration:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             # Try as group first
             encoded = namespace.replace("/", "%2F")
+            group_url = f"{self._api_base}/groups/{encoded}/projects"
+            _log.info("GitLab get_org_projects: namespace=%s trying GROUP url=%s", namespace, group_url)
             r = await client.get(
-                f"{self._api_base}/groups/{encoded}/projects",
+                group_url,
                 params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc"},
                 headers=self._headers,
             )
+            _log.info("GitLab GROUP response: status=%s", r.status_code)
             if r.status_code == 200:
                 return [
                     {
@@ -333,11 +341,14 @@ class GitLabIntegration:
                     for p in r.json()
                 ]
             # Fallback: try as user
+            user_url = f"{self._api_base}/users/{encoded}/projects"
+            _log.info("GitLab get_org_projects: group failed (%s), trying USER url=%s", r.status_code, user_url)
             r2 = await client.get(
-                f"{self._api_base}/users/{encoded}/projects",
+                user_url,
                 params={"per_page": limit, "order_by": "updated_at"},
                 headers=self._headers,
             )
+            _log.info("GitLab USER response: status=%s", r2.status_code)
             if r2.status_code == 200:
                 return [
                     {
@@ -351,6 +362,7 @@ class GitLabIntegration:
                     }
                     for p in r2.json()
                 ]
+            _log.warning("GitLab get_org_projects: both group and user lookups failed for namespace=%s", namespace)
         return []
 
     # ── Team-level aggregation ───────────────────────────────

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+import logging
 import uvicorn
 from dotenv import load_dotenv
 
@@ -7,6 +8,13 @@ from .core.config import settings
 from .core.websocket_manager import manager
 
 load_dotenv()
+
+# Configure logging so GitLab calls are visible in the terminal
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logging.getLogger("gitlab").setLevel(logging.INFO)
 
 app = FastAPI(title=settings.PROJECT_NAME)
 

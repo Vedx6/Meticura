@@ -1,6 +1,6 @@
 """Organization management router — org CRUD, member management, GitLab sync, AI insights."""
 
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel

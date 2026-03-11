@@ -20,7 +20,7 @@ def _get_org_info(org_id: str) -> Optional[Dict[str, Any]]:
     if not db or not org_id:
         return None
     try:
-        r = db.table("organizations").select("gitlab_org").eq("id", org_id).limit(1).execute()
+        r = db.table("organizations").select("gitlab_org, gitlab_url").eq("id", org_id).limit(1).execute()
         return r.data[0] if r.data else None
     except Exception:
         return None
@@ -89,7 +89,7 @@ async def sync_gitlab_data(current_user: dict = Depends(get_current_user)):
             detail="No GitLab group or member usernames configured. Set a GitLab group in your org settings.",
         )
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=org_info.get("gitlab_url") if org_info else None)
     summary = {"commits": 0, "pipelines": 0, "merge_requests": 0, "projects": 0}
 
     # ── 1. Org-level: fetch projects from the GitLab group ───
@@ -231,6 +231,42 @@ async def sync_gitlab_data(current_user: dict = Depends(get_current_user)):
     }
 
 
+@router.get("/debug")
+async def gitlab_debug(current_user: dict = Depends(get_current_user)):
+    """Diagnostic endpoint — shows GitLab config and tests API connectivity."""
+    from ..core.config import settings as _settings
+
+    org_id = get_user_org_id(current_user["email"])
+    org_info = _get_org_info(org_id) if org_id else {}
+    gitlab_org = (org_info or {}).get("gitlab_org") or _settings.GITLAB_ORG or None
+    gitlab_url = (org_info or {}).get("gitlab_url") or _settings.GITLAB_URL
+    token_set = bool(_settings.GITLAB_TOKEN)
+
+    result = {
+        "configured_namespace": gitlab_org,
+        "gitlab_base_url": gitlab_url,
+        "token_configured": token_set,
+        "namespace_source": "db" if (org_info or {}).get("gitlab_org") else ("env" if _settings.GITLAB_ORG else "none"),
+        "projects_found": 0,
+        "sample_projects": [],
+        "api_error": None,
+    }
+
+    if not gitlab_org:
+        result["api_error"] = "No GitLab namespace configured. Set it in Org Settings (gitlab_org)."
+        return result
+
+    try:
+        gl = GitLabIntegration(base_url=(org_info or {}).get("gitlab_url"))
+        projects = await gl.get_org_projects(gitlab_org, limit=5)
+        result["projects_found"] = len(projects)
+        result["sample_projects"] = [{"id": p["id"], "name": p["name"], "path": p.get("full_path")} for p in projects[:3]]
+    except Exception as exc:
+        result["api_error"] = str(exc)
+
+    return result
+
+
 @router.get("/projects")
 async def list_org_projects(current_user: dict = Depends(get_current_user)):
     """Return projects from the org's GitLab group."""
@@ -239,7 +275,7 @@ async def list_org_projects(current_user: dict = Depends(get_current_user)):
     gitlab_org = org_info.get("gitlab_org") if org_info else None
     if not gitlab_org:
         return {"projects": []}
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=org_info.get("gitlab_url") if org_info else None)
     projects = await gl.get_org_projects(gitlab_org, limit=30)
     return {"projects": projects}
 
@@ -290,7 +326,8 @@ async def get_member_activity(current_user: dict = Depends(get_current_user)):
     if not members:
         return {"members": []}
 
-    gl = GitLabIntegration()
+    org_info = _get_org_info(org_id) if org_id else None
+    gl = GitLabIntegration(base_url=(org_info.get("gitlab_url") if org_info else None))
     result = []
     for member in members[:10]:
         username = member["gitlab_username"]
