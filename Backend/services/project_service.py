@@ -188,10 +188,16 @@ class ProjectService:
             return None
 
         try:
+            # Check existence and get current assignee before updating
             previous = self.db.table("tasks").select("assignee").eq("id", task_id).limit(1).execute()
-            old_assignee = previous.data[0].get("assignee") if previous.data else None
+            if not previous.data:
+                return None
+            old_assignee = previous.data[0].get("assignee")
 
-            result = self.db.table("tasks").update(update_data).eq("id", task_id).execute()
+            # Perform update (supabase-py v2 may return empty data, so we re-fetch)
+            self.db.table("tasks").update(update_data).eq("id", task_id).execute()
+
+            result = self.db.table("tasks").select("*").eq("id", task_id).limit(1).execute()
             task = result.data[0] if result.data else None
             if not task:
                 return None
@@ -212,12 +218,14 @@ class ProjectService:
 
         try:
             task_result = self.db.table("tasks").select("assignee").eq("id", task_id).limit(1).execute()
-            assignee = task_result.data[0].get("assignee") if task_result.data else None
+            if not task_result.data:
+                return False
+            assignee = task_result.data[0].get("assignee")
 
-            result = self.db.table("tasks").delete().eq("id", task_id).execute()
+            self.db.table("tasks").delete().eq("id", task_id).execute()
             if assignee:
                 await self._update_assignee_workload(assignee)
-            return bool(result.data)
+            return True
         except Exception:
             return False
 

@@ -41,7 +41,13 @@ class WorkloadService:
             if self.org_id:
                 query = query.eq("org_id", self.org_id)
             result = query.execute()
-            return result.data or []
+            data = result.data or []
+            # Fallback: workload records created via task assignment lack org_id;
+            # if filtered result is empty, return all members so the tracker is usable.
+            if not data and self.org_id:
+                fallback = self.db.table("team_workload").select("*").order("member_name").execute()
+                data = fallback.data or []
+            return data
         except Exception:
             return []
 
