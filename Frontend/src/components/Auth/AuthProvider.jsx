@@ -30,13 +30,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const email = localStorage.getItem('user_email');
-    if (token && email) {
-      setUser({ email, token });
-      fetchProfile();
-    }
-    setLoading(false);
+    const init = async () => {
+      const token = localStorage.getItem('token');
+      const email = localStorage.getItem('user_email');
+      if (token && email) {
+        setUser({ email, token });
+        await fetchProfile();
+      }
+      setLoading(false);
+    };
+    init();
   }, []);
 
   const login = async (email, password) => {

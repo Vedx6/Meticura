@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Plus, Search, Tag, Edit3, Trash2, X, Save, Clock } from 'lucide-react';
+import { FileText, Plus, Search, Tag, Edit3, Trash2, X, Save, Clock, GitlabIcon as Gitlab, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 
 const DocumentsView = () => {
@@ -15,8 +15,17 @@ const DocumentsView = () => {
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [editTags, setEditTags] = useState('');
+  const [source, setSource] = useState('team'); // 'team' or 'gitlab'
+  const [gitlabDocs, setGitlabDocs] = useState([]);
+  const [gitlabLoading, setGitlabLoading] = useState(false);
 
   useEffect(() => { fetchDocs(); }, [search, tagFilter]);
+
+  useEffect(() => {
+    if (source === 'gitlab' && gitlabDocs.length === 0) {
+      fetchGitlabDocs();
+    }
+  }, [source]);
 
   const fetchDocs = async () => {
     try {
@@ -26,6 +35,18 @@ const DocumentsView = () => {
       const res = await api.get('/api/v1/documents/', { params });
       setDocuments(res.data.documents || []);
     } catch {}
+  };
+
+  const fetchGitlabDocs = async () => {
+    setGitlabLoading(true);
+    try {
+      const res = await api.get('/api/v1/documents/gitlab-docs');
+      setGitlabDocs(res.data.documents || []);
+    } catch {
+      setGitlabDocs([]);
+    } finally {
+      setGitlabLoading(false);
+    }
   };
 
   const createDoc = async () => {
@@ -89,61 +110,106 @@ const DocumentsView = () => {
       <div className="w-80 flex-shrink-0 flex flex-col">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-slate-800">Documents</h2>
-          <button onClick={() => setShowNewForm(true)} className="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">
-            <Plus className="w-4 h-4" />
+          {source === 'team' && (
+            <button onClick={() => setShowNewForm(true)} className="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">
+              <Plus className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Source tabs */}
+        <div className="flex gap-1 mb-3 bg-slate-100 rounded-lg p-0.5">
+          <button onClick={() => setSource('team')} className={`flex-1 text-xs py-1.5 rounded-md font-medium transition-colors ${source === 'team' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <FileText className="w-3 h-3 inline mr-1" />Team Docs
+          </button>
+          <button onClick={() => setSource('gitlab')} className={`flex-1 text-xs py-1.5 rounded-md font-medium transition-colors ${source === 'gitlab' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <Gitlab className="w-3 h-3 inline mr-1" />GitLab Docs
           </button>
         </div>
 
-        <div className="relative mb-3">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search documents..."
-            className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
-          />
-        </div>
+        {source === 'team' ? (
+          <>
+            <div className="relative mb-3">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search documents..."
+                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              />
+            </div>
 
-        {allTags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            <button onClick={() => setTagFilter('')} className={`text-[10px] px-2 py-0.5 rounded-full ${!tagFilter ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'}`}>All</button>
-            {allTags.map(tag => (
-              <button key={tag} onClick={() => setTagFilter(tag === tagFilter ? '' : tag)} className={`text-[10px] px-2 py-0.5 rounded-full ${tag === tagFilter ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{tag}</button>
-            ))}
-          </div>
-        )}
+            {allTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                <button onClick={() => setTagFilter('')} className={`text-[10px] px-2 py-0.5 rounded-full ${!tagFilter ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'}`}>All</button>
+                {allTags.map(tag => (
+                  <button key={tag} onClick={() => setTagFilter(tag === tagFilter ? '' : tag)} className={`text-[10px] px-2 py-0.5 rounded-full ${tag === tagFilter ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{tag}</button>
+                ))}
+              </div>
+            )}
 
-        <div className="space-y-1.5 overflow-y-auto flex-1">
-          {documents.map(doc => (
-            <div
-              key={doc.id}
-              onClick={() => { setSelectedDoc(doc); setEditing(false); }}
-              className={`p-3 rounded-lg border cursor-pointer transition-colors ${selectedDoc?.id === doc.id ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800 truncate">{doc.title}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
-                      <Clock className="w-2.5 h-2.5" /> {timeAgo(doc.updated_at)} · {doc.author}
-                    </p>
+            <div className="space-y-1.5 overflow-y-auto flex-1">
+              {documents.map(doc => (
+                <div
+                  key={doc.id}
+                  onClick={() => { setSelectedDoc(doc); setEditing(false); }}
+                  className={`p-3 rounded-lg border cursor-pointer transition-colors ${selectedDoc?.id === doc.id ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <FileText className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-800 truncate">{doc.title}</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
+                          <Clock className="w-2.5 h-2.5" /> {timeAgo(doc.updated_at)} · {doc.author}
+                        </p>
+                      </div>
+                    </div>
+                    <button onClick={(e) => { e.stopPropagation(); deleteDoc(doc.id); }} className="text-slate-300 hover:text-red-500 ml-1">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                  {(doc.tags || []).length > 0 && (
+                    <div className="flex gap-1 mt-1.5 ml-6">
+                      {doc.tags.map(t => (
+                        <span key={t} className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">{t}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="space-y-1.5 overflow-y-auto flex-1">
+            {gitlabLoading ? (
+              <div className="flex items-center justify-center py-12 text-slate-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading GitLab docs...
+              </div>
+            ) : gitlabDocs.length === 0 ? (
+              <div className="text-center py-12 text-slate-400 text-sm">
+                <Gitlab className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                No GitLab docs found
+              </div>
+            ) : (
+              gitlabDocs.map((doc, i) => (
+                <div
+                  key={`gl-${i}`}
+                  onClick={() => { setSelectedDoc({ ...doc, id: `gl-${i}`, isGitlab: true }); setEditing(false); }}
+                  className={`p-3 rounded-lg border cursor-pointer transition-colors ${selectedDoc?.id === `gl-${i}` ? 'border-orange-300 bg-orange-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+                >
+                  <div className="flex items-start gap-2">
+                    <Gitlab className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">{doc.title}</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">{doc.project} · {doc.type}</p>
+                    </div>
                   </div>
                 </div>
-                <button onClick={(e) => { e.stopPropagation(); deleteDoc(doc.id); }} className="text-slate-300 hover:text-red-500 ml-1">
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-              {(doc.tags || []).length > 0 && (
-                <div className="flex gap-1 mt-1.5 ml-6">
-                  {doc.tags.map(t => (
-                    <span key={t} className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">{t}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
       {/* Document content / editor */}
@@ -160,6 +226,29 @@ const DocumentsView = () => {
             <button onClick={createDoc} className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-2">
               <Save className="w-4 h-4" /> Create Document
             </button>
+          </div>
+        ) : selectedDoc?.isGitlab ? (
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Gitlab className="w-5 h-5 text-orange-500" />
+                <h3 className="text-lg font-bold text-slate-800">{selectedDoc.title}</h3>
+              </div>
+              {selectedDoc.web_url && (
+                <a href={selectedDoc.web_url} target="_blank" rel="noopener noreferrer" className="text-xs text-orange-600 hover:text-orange-800">
+                  View on GitLab &rarr;
+                </a>
+              )}
+            </div>
+            <div className="px-6 py-2 border-b border-slate-50 text-[10px] text-slate-400 flex gap-2">
+              <span className="bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded">{selectedDoc.type}</span>
+              <span>{selectedDoc.project}</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="prose prose-sm prose-slate max-w-none whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                {selectedDoc.content || 'No content available'}
+              </div>
+            </div>
           </div>
         ) : selectedDoc ? (
           <div className="flex flex-col h-full">

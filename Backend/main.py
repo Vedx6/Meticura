@@ -18,7 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from .routers import auth, chat, events, knowledge, org, projects, risk, webhooks, workload
+from .routers import auth, chat, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, webhooks, workload
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
@@ -29,6 +29,9 @@ app.include_router(webhooks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(projects.router, prefix=settings.API_V1_PREFIX)
 app.include_router(knowledge.router, prefix=settings.API_V1_PREFIX)
 app.include_router(org.router, prefix=settings.API_V1_PREFIX)
+app.include_router(ml_pipeline.router, prefix=settings.API_V1_PREFIX)
+app.include_router(planner.router, prefix=settings.API_V1_PREFIX)
+app.include_router(reports.router, prefix=settings.API_V1_PREFIX)
 
 # Optional routers (may not exist yet)
 for mod_name in ("notifications", "documents", "activity"):

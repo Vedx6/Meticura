@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Clock, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, User, ChevronLeft, ChevronRight, GitPullRequest, AlertTriangle, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -11,13 +11,22 @@ const STATUS_COLORS = {
   blocked: 'bg-red-200 text-red-800',
 };
 
+const RISK_COLORS = {
+  HIGH: 'bg-red-100 text-red-700 border-red-300',
+  MEDIUM: 'bg-amber-100 text-amber-700 border-amber-300',
+  LOW: 'bg-green-100 text-green-700 border-green-300',
+};
+
 const TeamPlanner = () => {
   const [members, setMembers] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [gitlabSchedule, setGitlabSchedule] = useState([]);
+  const [gitlabLoading, setGitlabLoading] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
 
   useEffect(() => {
     fetchData();
+    fetchGitLabSchedule();
   }, []);
 
   const fetchData = async () => {
@@ -42,6 +51,18 @@ const TeamPlanner = () => {
     } catch {
       setMembers(DEMO_MEMBERS);
       setTasks(DEMO_PLAN_TASKS);
+    }
+  };
+
+  const fetchGitLabSchedule = async () => {
+    setGitlabLoading(true);
+    try {
+      const res = await api.get('/api/v1/planner/team-schedule');
+      setGitlabSchedule(res.data.members || []);
+    } catch {
+      setGitlabSchedule([]);
+    } finally {
+      setGitlabLoading(false);
     }
   };
 
@@ -159,6 +180,94 @@ const TeamPlanner = () => {
             <span className="text-[10px] text-slate-500 capitalize">{key.replace('_', ' ')}</span>
           </div>
         ))}
+      </div>
+
+      {/* GitLab Schedule Section */}
+      <div className="mt-8">
+        <div className="flex items-center gap-2 mb-4">
+          <GitPullRequest className="w-5 h-5 text-purple-500" />
+          <h3 className="text-lg font-bold text-slate-800">GitLab Assignments</h3>
+          {gitlabLoading && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
+        </div>
+
+        {gitlabSchedule.length === 0 && !gitlabLoading && (
+          <div className="bg-white rounded-xl border border-slate-200 p-6 text-center">
+            <GitPullRequest className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+            <p className="text-sm text-slate-400">No GitLab data available. Add team members with GitLab usernames in Team settings.</p>
+          </div>
+        )}
+
+        {gitlabSchedule.length > 0 && (
+          <div className="space-y-4">
+            {gitlabSchedule.map((memberData) => {
+              const riskLvl = memberData.avg_risk_score > 0.6 ? 'HIGH' : memberData.avg_risk_score > 0.3 ? 'MEDIUM' : 'LOW';
+              const riskStyle = RISK_COLORS[riskLvl];
+              return (
+                <div key={memberData.gitlab_username} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-sm font-bold">
+                        {(memberData.full_name || memberData.gitlab_username).charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <span className="text-sm font-bold text-slate-800">{memberData.full_name || memberData.gitlab_username}</span>
+                        <span className="text-xs text-slate-400 ml-2">@{memberData.gitlab_username}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-slate-500">{memberData.mr_count} MRs · {memberData.issue_count} issues</span>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${riskStyle}`}>
+                        <AlertTriangle className="w-2.5 h-2.5 inline mr-0.5" />
+                        Risk: {riskLvl}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-slate-50">
+                    {(memberData.open_mrs || []).slice(0, 5).map((mr) => {
+                      const mrRisk = mr.ml_risk;
+                      const mrRiskLvl = mrRisk?.label || 'LOW';
+                      const mrRiskStyle = RISK_COLORS[mrRiskLvl] || RISK_COLORS.LOW;
+                      return (
+                        <div key={mr.id} className="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <GitPullRequest className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+                            <a href={mr.web_url} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-700 hover:text-indigo-600 truncate">
+                              !{mr.iid}: {mr.title}
+                            </a>
+                            {mr.draft && <span className="text-[9px] px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded">DRAFT</span>}
+                          </div>
+                          <div className="flex items-center gap-2 flex-shrink-0 ml-3">
+                            <span className="text-[10px] text-slate-400">{mr.source_branch}</span>
+                            {mrRisk && (
+                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${mrRiskStyle}`}>
+                                {mrRiskLvl} {mrRisk.probability != null ? `(${Math.round(mrRisk.probability * 100)}%)` : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {(memberData.assigned_issues || []).slice(0, 3).map((issue) => (
+                      <div key={issue.id} className="px-4 py-2 flex items-center justify-between hover:bg-slate-50">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <Calendar className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                          <a href={issue.web_url} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-700 hover:text-indigo-600 truncate">
+                            #{issue.iid}: {issue.title}
+                          </a>
+                        </div>
+                        <div className="flex gap-1">
+                          {(issue.labels || []).slice(0, 2).map(l => (
+                            <span key={l} className="text-[9px] px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded">{l}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

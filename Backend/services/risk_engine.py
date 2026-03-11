@@ -1,4 +1,4 @@
-"""Risk Engine - two-stage scoring (rules + optional ML)."""
+"""Risk Engine - two-stage scoring (rules + ensemble ML)."""
 
 import os
 import pickle
@@ -55,10 +55,10 @@ def compute_risk(
             reasons.append(f"{large_prs} large PR(s) with 500+ line changes")
             score = min(score + large_prs * 5, 100)
 
-    ml_score = _get_ml_prediction(open_prs, blocked_tasks, total_tasks, recent_events)
+    ml_score = _get_ensemble_prediction(open_prs, blocked_tasks, total_tasks, recent_events)
     if ml_score is not None:
-        score = int(score * 0.6 + ml_score * 100 * 0.4)
-        reasons.append(f"ML model confidence: {ml_score:.2f}")
+        score = int(score * 0.5 + ml_score * 100 * 0.5)
+        reasons.append(f"Ensemble ML confidence: {ml_score:.2f}")
 
     if score >= 65:
         level = "HIGH"
@@ -136,13 +136,57 @@ def compute_pr_risk(
     return {"level": level, "color": color, "score": score, "reasons": reasons}
 
 
-def _get_ml_prediction(
+def _get_ensemble_prediction(
     open_prs: int,
     blocked_tasks: int,
     total_tasks: int,
     recent_events: List[Dict[str, Any]],
 ) -> Optional[float]:
-    """Load trained model and return probability of high risk."""
+    """Load trained ensemble model and return probability of high risk."""
+    try:
+        from ..data_collection.ensemble_trainer import predict_risk as _ensemble_predict
+    except ImportError:
+        return _get_ml_prediction_legacy(open_prs, blocked_tasks, total_tasks, recent_events)
+
+    avg_files = 0.0
+    avg_lines_added = 0.0
+    avg_lines_deleted = 0.0
+    dep_changes = 0
+    review_comments = 0
+    avg_hours = 0.0
+    if recent_events:
+        avg_files = float(np.mean([len(e.get("files_changed", [])) for e in recent_events]))
+        avg_lines_added = float(np.mean([e.get("lines_added", 0) for e in recent_events]))
+        avg_lines_deleted = float(np.mean([e.get("lines_deleted", 0) for e in recent_events]))
+        dep_changes = sum(1 for e in recent_events if e.get("dependencies_changed"))
+
+    features = {
+        "files_changed": avg_files,
+        "lines_added": avg_lines_added,
+        "lines_deleted": avg_lines_deleted,
+        "add_delete_ratio": avg_lines_added / max(avg_lines_deleted, 1),
+        "deps_updated": dep_changes,
+        "reviewer_count": open_prs,
+        "review_comment_count": review_comments,
+        "hours_open": avg_hours,
+        "unique_extensions": 0,
+        "has_tests": 0,
+    }
+
+    result = _ensemble_predict(features)
+    if result is not None:
+        return result["risk_probability"]
+    # Fallback to legacy single model
+    return _get_ml_prediction_legacy(open_prs, blocked_tasks, total_tasks, recent_events)
+
+
+def _get_ml_prediction_legacy(
+    open_prs: int,
+    blocked_tasks: int,
+    total_tasks: int,
+    recent_events: List[Dict[str, Any]],
+) -> Optional[float]:
+    """Legacy: load old single RandomForest from ml/model.pkl."""
     model_path = os.path.join(os.path.dirname(__file__), "..", "ml", "model.pkl")
     if not os.path.exists(model_path):
         return None

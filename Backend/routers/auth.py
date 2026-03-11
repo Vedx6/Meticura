@@ -82,13 +82,14 @@ async def register(user: UserRegister):
 @router.post("/login", response_model=Token)
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     """Authenticate user and return JWT token."""
+    email = form_data.username.strip().lower()
     db = get_db()
 
     if db:
         if not has_table_columns(db, "users", USER_REQUIRED_COLUMNS):
             raise HTTPException(status_code=503, detail="Database schema not ready: users table migration required")
 
-        result = db.table("users").select("*").eq("email", form_data.username).execute()
+        result = db.table("users").select("*").eq("email", email).execute()
         if not result.data:
             raise HTTPException(status_code=401, detail="Invalid credentials")
 

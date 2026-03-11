@@ -69,13 +69,15 @@ const RegisterPage = () => {
           />
           <input
             type="password"
-            placeholder="Password (min 6 chars)"
+            placeholder="Password (min 8 chars)"
             required
-            minLength={6}
+            minLength={8}
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full px-4 py-3 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
+          <p className="text-xs text-slate-400 -mt-2">Must include uppercase, lowercase, and a number</p>
           <button
             type="submit"
             disabled={loading}

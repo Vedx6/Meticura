@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   GitCommit, GitPullRequest, ShieldAlert, ShieldCheck,
-  CheckSquare, FileText, UserPlus, Filter,
+  CheckSquare, FileText, UserPlus, Filter, AlertTriangle,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -12,6 +12,12 @@ const TYPE_CONFIG = {
   pr: { icon: GitPullRequest, color: 'bg-purple-500', label: 'PR' },
   doc: { icon: FileText, color: 'bg-indigo-500', label: 'Document' },
   member: { icon: UserPlus, color: 'bg-green-500', label: 'Team' },
+};
+
+const RISK_BADGE = {
+  HIGH: { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200' },
+  MEDIUM: { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-200' },
+  LOW: { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200' },
 };
 
 const FILTER_OPTIONS = ['all', 'event', 'risk', 'task', 'pr', 'doc', 'member'];
@@ -115,6 +121,15 @@ const ActivityTimeline = () => {
                           <div className="flex items-center gap-2 mt-2">
                             <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{cfg.label}</span>
                             {item.actor && <span className="text-[10px] text-slate-400">by {item.actor}</span>}
+                            {item.ml_risk && item.ml_risk.label && (() => {
+                              const rs = RISK_BADGE[item.ml_risk.label] || RISK_BADGE.LOW;
+                              return (
+                                <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${rs.bg} ${rs.text} ${rs.border} flex items-center gap-0.5`}>
+                                  <AlertTriangle className="w-2.5 h-2.5" />
+                                  ML: {item.ml_risk.label} ({Math.round((item.ml_risk.probability || 0) * 100)}%)
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>

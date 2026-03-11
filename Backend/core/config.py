@@ -27,6 +27,8 @@ class Settings:
 
     # GitLab
     GITLAB_WEBHOOK_SECRET: str = os.getenv("GITLAB_WEBHOOK_SECRET", "")
+    GITLAB_TOKEN: str = os.getenv("GITLAB_TOKEN", "")
+    GITLAB_ORG: str = os.getenv("GITLAB_ORG", "")
 
 
 settings = Settings()

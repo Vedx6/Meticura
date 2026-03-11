@@ -1,34 +1,37 @@
-"""Unified activity timeline — aggregates events, risk changes, workload updates, and docs."""
-from typing import Optional
-from fastapi import APIRouter
+"""Unified activity timeline — aggregates GitLab events, risk changes, workload updates, and docs."""
+from typing import List, Optional
+from fastapi import APIRouter, Depends
+
+from ..routers.auth import get_current_user
+from ..services.db_manager import get_db, get_user_org_id
+from ..services.gitlab_integration import GitLabIntegration
 
 router = APIRouter(prefix="/activity", tags=["Activity"])
 
 
-def _get_db():
+def _get_org_gitlab_usernames(org_id: Optional[str]) -> List[str]:
+    """Return gitlab_usernames for all members of an org."""
+    db = get_db()
+    if not db or not org_id:
+        return []
     try:
-        from ..services.db_manager import get_db
-        return get_db()
+        result = db.table("users").select("gitlab_username").eq("org_id", org_id).execute()
+        return [r["gitlab_username"] for r in (result.data or []) if r.get("gitlab_username")]
+    except Exception:
+        return []
+
+
+def _get_org_gitlab_org(org_id: Optional[str]) -> Optional[str]:
+    db = get_db()
+    if not db or not org_id:
+        return None
+    try:
+        result = db.table("organizations").select("gitlab_org").eq("id", org_id).limit(1).execute()
+        if result.data:
+            return result.data[0].get("gitlab_org")
     except Exception:
         pass
-    try:
-        from ..services.database import SupabaseService
-        svc = SupabaseService()
-        return svc.get_client() if svc.client else None
-    except Exception:
-        return None
-
-
-_DEMO_ACTIVITIES = [
-    {"id": "a1", "type": "event", "icon": "git-commit", "title": "Push to meticura/platform", "description": "Alice pushed 3 commits to main", "timestamp": "2026-03-11T09:30:00Z", "actor": "Alice"},
-    {"id": "a2", "type": "risk", "icon": "shield-alert", "title": "Risk level changed to MEDIUM", "description": "2 open PRs with dependency changes detected", "timestamp": "2026-03-11T09:25:00Z", "actor": "System"},
-    {"id": "a3", "type": "task", "icon": "check-square", "title": "Task completed: Implement risk engine", "description": "Bob marked task as done in Sprint 1", "timestamp": "2026-03-11T09:00:00Z", "actor": "Bob"},
-    {"id": "a4", "type": "pr", "icon": "git-pull-request", "title": "PR #42 opened: Add knowledge map", "description": "Charlie opened a pull request with 8 files changed", "timestamp": "2026-03-11T08:45:00Z", "actor": "Charlie"},
-    {"id": "a5", "type": "doc", "icon": "file-text", "title": "Document updated: Sprint 1 Retro", "description": "Alice updated the retrospective notes", "timestamp": "2026-03-11T08:30:00Z", "actor": "Alice"},
-    {"id": "a6", "type": "member", "icon": "user-plus", "title": "New team member added", "description": "Diana joined the team as frontend developer", "timestamp": "2026-03-10T16:00:00Z", "actor": "Admin"},
-    {"id": "a7", "type": "event", "icon": "git-commit", "title": "Push to meticura/platform", "description": "Bob pushed 1 commit to feat/dashboard", "timestamp": "2026-03-10T15:00:00Z", "actor": "Bob"},
-    {"id": "a8", "type": "risk", "icon": "shield-check", "title": "Risk level changed to LOW", "description": "All blockers resolved, no open high-risk PRs", "timestamp": "2026-03-10T14:30:00Z", "actor": "System"},
-]
+    return None
 
 
 @router.get("/")
@@ -36,30 +39,120 @@ async def get_activity_timeline(
     activity_type: Optional[str] = None,
     actor: Optional[str] = None,
     limit: int = 50,
+    current_user: dict = Depends(get_current_user),
 ):
-    # Try fetching from multiple sources and merging
     activities = []
+    org_id = get_user_org_id(current_user["email"])
 
-    db = _get_db()
+    # 1. Fetch from DB gitlab_events table
+    db = get_db()
     if db:
         try:
-            result = db.table("github_events").select("*").order("created_at", desc=True).limit(limit).execute()
+            result = db.table("gitlab_events").select("*").order("created_at", desc=True).limit(limit).execute()
             if result.data:
                 for row in result.data:
+                    evt_type = row.get("event_type", "event")
+                    payload = row.get("payload") or {}
+                    a_type = "pr" if evt_type == "pull_request" else "event"
+                    actor_name = (
+                        payload.get("user_username")
+                        or payload.get("sender", {}).get("login")
+                        or payload.get("user", {}).get("username", "unknown")
+                    )
+                    description = ""
+                    if evt_type == "push":
+                        commits = payload.get("commits", [])
+                        description = commits[0].get("message", "") if commits else ""
+                    elif evt_type == "pull_request":
+                        oa = payload.get("object_attributes", {})
+                        description = oa.get("title", "")
+
                     activities.append({
                         "id": str(row.get("id", "")),
-                        "type": "event",
-                        "icon": "git-commit",
-                        "title": f"{row.get('event_type', 'event')} — {row.get('repository', '')}",
-                        "description": str(row.get("payload", {}).get("commits", [{}])[0].get("message", "")) if row.get("payload") else "",
+                        "type": a_type,
+                        "icon": "git-pull-request" if a_type == "pr" else "git-commit",
+                        "title": f"{evt_type} — {row.get('repository', '')}",
+                        "description": description,
                         "timestamp": row.get("created_at", ""),
-                        "actor": row.get("payload", {}).get("sender", {}).get("login", "unknown") if row.get("payload") else "unknown",
+                        "actor": actor_name,
                     })
         except Exception:
             pass
 
-    if not activities:
-        activities = list(_DEMO_ACTIVITIES)
+    # 2. Fetch risk log entries as risk activities
+    if db:
+        try:
+            risk_result = db.table("risk_log").select("*").order("created_at", desc=True).limit(10).execute()
+            for row in (risk_result.data or []):
+                level = row.get("risk_level", "LOW")
+                activities.append({
+                    "id": f"risk-{row.get('id', '')}",
+                    "type": "risk",
+                    "icon": "shield-alert" if level == "HIGH" else "shield-check",
+                    "title": f"Risk level: {level} (score {row.get('risk_score', 0)})",
+                    "description": ", ".join(row.get("reasons", [])[:2]) if row.get("reasons") else "",
+                    "timestamp": row.get("created_at", ""),
+                    "actor": "System",
+                })
+        except Exception:
+            pass
+
+    # 3. Fetch live GitLab events for org projects
+    gitlab_org = _get_org_gitlab_org(org_id)
+    if gitlab_org:
+        try:
+            gl = GitLabIntegration()
+            projects = await gl.get_org_projects(gitlab_org, limit=3)
+            for proj in projects[:3]:
+                events = await gl.get_project_events(proj["id"], limit=10)
+                for ev in events:
+                    a_type = "pr" if "merge" in (ev.get("action", "") + ev.get("target_type", "")).lower() else "event"
+                    title = ev.get("target_title") or ev.get("action", "")
+                    activities.append({
+                        "id": f"gl-{ev.get('id', '')}",
+                        "type": a_type,
+                        "icon": "git-pull-request" if a_type == "pr" else "git-commit",
+                        "title": f"{ev.get('action', '')} — {proj['name']}",
+                        "description": title,
+                        "timestamp": ev.get("created_at", ""),
+                        "actor": ev.get("author", ""),
+                        "ml_risk": None,
+                    })
+        except Exception:
+            pass
+
+    # 4. For MR activities, attach ML risk scores
+    if activities:
+        usernames = _get_org_gitlab_usernames(org_id)
+        if usernames:
+            try:
+                gl = GitLabIntegration()
+                for username in usernames[:5]:
+                    mrs = await gl.get_member_open_mrs(username, limit=5)
+                    for mr in mrs:
+                        activities.append({
+                            "id": f"mr-{mr['id']}",
+                            "type": "pr",
+                            "icon": "git-pull-request",
+                            "title": f"MR !{mr['iid']}: {mr['title']}",
+                            "description": f"by {mr['author']} → {mr.get('target_branch', 'main')}",
+                            "timestamp": mr.get("updated_at") or mr.get("created_at", ""),
+                            "actor": mr["author"],
+                            "ml_risk": mr.get("ml_risk"),
+                        })
+            except Exception:
+                pass
+
+    # Deduplicate by id
+    seen = set()
+    unique = []
+    for a in activities:
+        aid = a.get("id", "")
+        if aid and aid in seen:
+            continue
+        seen.add(aid)
+        unique.append(a)
+    activities = unique
 
     if activity_type:
         activities = [a for a in activities if a["type"] == activity_type]
