@@ -1,0 +1,59 @@
+name: Generate Chat Suggestions
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  generate-suggestions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request auth token
+        id: auth
+        env:
+          API_BASE: ${{ secrets.METICURA_API_BASE_URL }}
+          SCHEDULER_EMAIL: ${{ secrets.CHAT_SCHEDULER_EMAIL }}
+          SCHEDULER_PASSWORD: ${{ secrets.CHAT_SCHEDULER_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          api_base = (os.environ.get("API_BASE") or "").rstrip("/")
+          email = os.environ.get("SCHEDULER_EMAIL")
+          password = os.environ.get("SCHEDULER_PASSWORD")
+          if not api_base or not email or not password:
+              raise SystemExit("Missing required secrets: METICURA_API_BASE_URL, CHAT_SCHEDULER_EMAIL, CHAT_SCHEDULER_PASSWORD")
+
+          payload = urllib.parse.urlencode({"username": email, "password": password}).encode()
+          req = urllib.request.Request(
+              f"{api_base}/api/v1/auth/login",
+              data=payload,
+              method="POST",
+              headers={"Content-Type": "application/x-www-form-urlencoded"},
+          )
+
+          with urllib.request.urlopen(req) as resp:
+              body = json.loads(resp.read().decode())
+
+          token = body.get("access_token")
+          if not token:
+              raise SystemExit("No access token returned from login")
+
+          output_file = os.environ["GITHUB_OUTPUT"]
+          with open(output_file, "a", encoding="utf-8") as f:
+              f.write(f"token={token}\n")
+          PY
+
+      - name: Trigger suggestion generation
+        env:
+          API_BASE: ${{ secrets.METICURA_API_BASE_URL }}
+          TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          curl --fail --show-error --silent \
+            -X POST "${API_BASE}/api/v1/chat/suggestions/generate" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Content-Type: application/json"

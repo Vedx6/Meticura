@@ -1,55 +1,164 @@
-from fastapi import APIRouter, HTTPException, Depends
-from ..models.schemas import ChatRequest, ChatResponse
+"""Chat router with persistence, session history, and proactive suggestions."""
+
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi import Header
+import jwt
+
+from ..models.chat_schemas import (
+    ChatHistoryResponse,
+    ChatRequest,
+    ChatResponse,
+    ChatSession,
+    SuggestionResponse,
+)
+from ..services.chat_service import ChatService
+from ..services.database import get_db
 from ..services.llm_client import LLMClient
-from .auth import get_current_user
+from ..services.suggestion_engine import SuggestionEngine
+from .auth import ALGORITHM, SECRET_KEY, get_current_user
 
 router = APIRouter(prefix="/chat", tags=["AI Assistant"])
 llm_client = LLMClient()
 
 
+def _extract_user_email(authorization: Optional[str]) -> str:
+    """Best-effort extraction of user email from Bearer token."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return "anonymous"
+
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        return "anonymous"
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        return payload.get("sub") or "anonymous"
+    except Exception:
+        return "anonymous"
+
+
 @router.post("/", response_model=ChatResponse)
-async def chat_with_assistant(request: ChatRequest):
-    """Send a message to the AI assistant and receive an LLM-generated response.
-
-    The system prompt includes current sprint data context.
-    Every question triggers a real Gemini API call — no hardcoded responses.
-    """
+async def chat_with_assistant(request: ChatRequest, authorization: Optional[str] = Header(default=None)):
+    """Send a message to the AI assistant and persist the exchange."""
     try:
-        message_history = [
-            {"role": m.role, "content": m.content} for m in request.messages
-        ]
-        response_text = await llm_client.chat(
-            messages=message_history,
-            context=request.context or "",
+        message_history = [{"role": m.role, "content": m.content} for m in request.messages]
+        response_text = await llm_client.chat(messages=message_history, context=request.context or "")
+
+        session_id = request.session_id or "default"
+        user_email = _extract_user_email(authorization)
+        chat_service = ChatService()
+
+        last_user_message = next((m for m in reversed(request.messages) if m.role == "user"), None)
+        if last_user_message:
+            await chat_service.save_message(
+                session_id=session_id,
+                user_email=user_email,
+                role="user",
+                content=last_user_message.content,
+            )
+
+        await chat_service.save_message(
+            session_id=session_id,
+            user_email=user_email,
+            role="assistant",
+            content=response_text,
         )
-        return ChatResponse(response=response_text)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/history/{session_id}")
-async def get_chat_history(
-    session_id: str,
-    current_user: dict = Depends(get_current_user)
-):
+        return ChatResponse(response=response_text, session_id=session_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@router.get("/history/{session_id}", response_model=ChatHistoryResponse)
+async def get_chat_history(session_id: str, current_user: dict = Depends(get_current_user)):
+    """Get chat history for the authenticated user's session."""
+    chat_service = ChatService()
+    user_email = current_user.get("email", "anonymous")
+
+    messages = await chat_service.get_history(session_id=session_id, user_email=user_email)
+
+    if not messages:
+        # Backward compatibility for sessions that were saved without user scoping.
+        messages = await chat_service.get_history(session_id=session_id)
+
+    return ChatHistoryResponse(messages=messages, session_id=session_id)
+
+
+@router.get("/sessions", response_model=List[ChatSession])
+async def list_sessions(current_user: dict = Depends(get_current_user)):
+    """List all chat sessions for the authenticated user."""
+    chat_service = ChatService()
+    user_email = current_user.get("email", "anonymous")
+    return await chat_service.get_sessions(user_email)
+
+
+@router.delete("/session/{session_id}")
+async def delete_session(session_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete all messages in a session for the authenticated user."""
+    chat_service = ChatService()
+    user_email = current_user.get("email", "anonymous")
+
+    success = await chat_service.delete_session(session_id=session_id, user_email=user_email)
+    if not success:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    return {"message": "Session deleted"}
+
+
+@router.get("/suggestions", response_model=List[SuggestionResponse])
+async def get_suggestions(refresh: bool = False):
+    """Get active, non-dismissed AI suggestions.
+
+    Set refresh=true to generate a fresh suggestion before reading from DB.
+    """
+    if refresh:
+        engine = SuggestionEngine()
+        await engine.analyze_and_suggest()
+
+    db = get_db()
+    if not db:
+        return []
+
     try:
-        from ..services.database import SupabaseService
-        db = SupabaseService()
-        if not db.client:
-            return {"messages": []}
-            
-        user_email = current_user.get("email")
-        db_session_id = f"{user_email}_{session_id}"
+        result = (
+            db.table("ai_suggestions")
+            .select("*")
+            .eq("is_dismissed", False)
+            .order("created_at", desc=True)
+            .limit(5)
+            .execute()
+        )
+        return result.data or []
+    except Exception:
+        return []
 
-        try:
-            result = db.get_client().table("chat_history")\
-                .select("*")\
-                .eq("session_id", db_session_id)\
-                .order("created_at")\
-                .execute()
-            return {"messages": result.data}
-        except Exception as table_err:
-            print(f"Table error: {table_err}")
-            return {"messages": []}
-            
-    except Exception as e:
-        return {"messages": [], "error": str(e)}
+
+@router.post("/suggestions/generate")
+async def generate_suggestion(current_user: dict = Depends(get_current_user)):
+    """Generate and persist one suggestion on demand.
+
+    This endpoint can be used by an external scheduler/cron to keep
+    suggestions fresh without waiting for a manual refresh.
+    """
+    _ = current_user
+    engine = SuggestionEngine()
+    suggestion = await engine.analyze_and_suggest()
+    if not suggestion:
+        return {"message": "No suggestion generated"}
+    return suggestion
+
+
+@router.post("/suggestions/{suggestion_id}/dismiss")
+async def dismiss_suggestion(suggestion_id: str):
+    """Dismiss a proactive AI suggestion."""
+    db = get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    try:
+        db.table("ai_suggestions").update({"is_dismissed": True}).eq("id", suggestion_id).execute()
+        return {"message": "Suggestion dismissed"}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))

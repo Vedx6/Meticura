@@ -1,16 +1,47 @@
-from fastapi import APIRouter, Request, Header, HTTPException
-from typing import Optional
-import hmac
 import hashlib
+import hmac
 import os
+<<<<<<< HEAD
 import json
 from ..services.database import SupabaseService
 from ..services.knowledge_service import KnowledgeService
+=======
+from typing import Optional
+
+from fastapi import APIRouter, Header, HTTPException, Request
+
+from ..services.event_service import EventService
+from ..services.risk_engine import compute_risk
+>>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
 
 router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
-db = SupabaseService()
 
-GITHUB_WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "")
+
+def _get_db_client():
+    try:
+        from ..services.db_manager import get_db  # type: ignore
+
+        return get_db()
+    except Exception:
+        pass
+
+    try:
+        from ..services.database import SupabaseService
+
+        svc = SupabaseService()
+        return svc.get_client() if svc.client else None
+    except Exception:
+        return None
+
+
+def _get_webhook_secret() -> str:
+    try:
+        from ..core.config import settings  # type: ignore
+
+        return getattr(settings, "GITHUB_WEBHOOK_SECRET", "") or ""
+    except Exception:
+        return os.getenv("GITHUB_WEBHOOK_SECRET", "")
+
 
 
 def _extract_knowledge_payload(event_type: str, payload: dict):
@@ -41,69 +72,39 @@ def _extract_knowledge_payload(event_type: str, payload: dict):
     return author, deduped, lines_added
 
 @router.get("/events")
-async def get_webhook_events(repo: Optional[str] = None):
-    try:
-        if not db.client:
-            return {"events": get_mock_events()}
-            
-        query = db.get_client().table("github_events").select("*").order("created_at", desc=True).limit(10)
-        if repo:
-            query = query.eq("repository", repo)
-            
-        result = query.execute()
-        return {"events": result.data if result.data else get_mock_events()}
-    except Exception as e:
-        print(f"DB Error fetching events: {e}")
-        return {"events": get_mock_events()}
+async def get_webhook_events(
+    event_type: Optional[str] = None,
+    repository: Optional[str] = None,
+    author: Optional[str] = None,
+    limit: int = 50,
+):
+    event_service = EventService()
+    events = await event_service.get_events(
+        event_type=event_type,
+        repository=repository,
+        author=author,
+        limit=limit,
+    )
+    return {"events": events}
 
-def get_mock_events():
-    return [
-        {
-            "event_type": "push",
-            "repository": "meticura/platform",
-            "created_at": "2026-03-11T10:00:00Z",
-            "payload": {"commits": [{"message": "Initial architectural setup"}]}
-        },
-        {
-            "event_type": "pull_request",
-            "repository": "meticura/backend",
-            "created_at": "2026-03-11T09:45:00Z",
-            "payload": {"pull_request": {"title": "Implement JWT authentication"}}
-        }
-    ]
 
 @router.post("/github")
 async def github_webhook(
     request: Request,
-    x_hub_signature_256: str = Header(None)
+    x_hub_signature_256: Optional[str] = Header(default=None),
 ):
     payload_body = await request.body()
-    
-    # Verify GitHub signature if secret is configured
-    if GITHUB_WEBHOOK_SECRET and x_hub_signature_256:
-        signature = 'sha256=' + hmac.new(
-            GITHUB_WEBHOOK_SECRET.encode(),
-            payload_body,
-            hashlib.sha256
-        ).hexdigest()
-        
-        if not hmac.compare_digest(signature, x_hub_signature_256):
+
+    secret = _get_webhook_secret()
+    if secret and x_hub_signature_256:
+        expected_sig = "sha256=" + hmac.new(secret.encode(), payload_body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected_sig, x_hub_signature_256):
             raise HTTPException(status_code=401, detail="Invalid signature")
 
     payload = await request.json()
     event_type = request.headers.get("X-GitHub-Event", "unknown")
-    
-    # Log webhook event to database
-    if db.client:
-        try:
-            db.get_client().table("github_events").insert({
-                "event_type": event_type,
-                "payload": payload,
-                "repository": payload.get("repository", {}).get("full_name")
-            }).execute()
-        except Exception as e:
-            print(f"Failed to save webhook event: {e}")
 
+<<<<<<< HEAD
     # Process specific events
     try:
         author, files_changed, lines_added = _extract_knowledge_payload(event_type, payload)
@@ -124,5 +125,55 @@ async def github_webhook(
     if event_type == "pull_request":
         # Example: Analyze PR risk
         return {"status": "success", "message": "PR event received and logged"}
+=======
+    event_service = EventService()
+    parsed = event_service.parse_event(event_type, payload)
+    await event_service.save_event(parsed)
+>>>>>>> ad4794a70c4dfb50b8eee83899fd587589a7662a
 
-    return {"status": "success", "event": event_type}
+    try:
+        db = _get_db_client()
+        if db:
+            wl_result = db.table("team_workload").select("*").execute()
+            workload = wl_result.data or []
+            open_prs = sum(item.get("pr_count", 0) for item in workload)
+            blocked = sum(item.get("blocked_count", 0) for item in workload)
+            total = sum(item.get("task_count", 0) for item in workload)
+
+            risk = compute_risk(open_prs, blocked, total, [parsed])
+
+            try:
+                from ..core.websocket_manager import manager  # type: ignore
+
+                await manager.broadcast(
+                    {
+                        "type": "risk_update",
+                        "data": {
+                            "level": risk["level"],
+                            "color": risk["color"],
+                            "score": risk["score"],
+                            "reasons": risk["reasons"],
+                        },
+                    }
+                )
+                await manager.broadcast(
+                    {
+                        "type": "event",
+                        "data": {
+                            "event_type": parsed.get("event_type", ""),
+                            "author": parsed.get("author", ""),
+                            "repository": parsed.get("repository", ""),
+                            "message": parsed.get("message", ""),
+                        },
+                    }
+                )
+            except Exception:
+                pass
+    except Exception as exc:
+        print(f"Post-webhook processing error: {exc}")
+
+    return {
+        "status": "success",
+        "event": event_type,
+        "message": f"{event_type} event processed",
+    }
