@@ -153,7 +153,8 @@ export default function CICDDashboard() {
         retrain: true,
       });
       setForecast(res.data);
-      setModelStatus(prev => ({ ...prev, trained: !!res.data?.training?.accuracy }));
+      // Refresh model status after analysis (may have trained or retrained)
+      api.get('/api/v1/cicd/model/status').then(r => setModelStatus(r.data)).catch(() => {});
       // Reload predictions list
       const predsRes = await api.get('/api/v1/cicd/predictions?limit=20');
       setPredictions(predsRes.data.predictions || []);
@@ -170,7 +171,7 @@ export default function CICDDashboard() {
     setLoading(true);
     setForecast(null);
     try {
-      const res = await api.get(`/api/v1/cicd/forecast/${encodeURIComponent(projectId.trim())}?ref=${encodeURIComponent(ref.trim() || 'main')}`);
+      const res = await api.get(`/api/v1/cicd/forecast/${projectId.trim()}`, { params: { ref: ref.trim() || 'main' } });
       setForecast(res.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Forecast failed.');
@@ -186,7 +187,7 @@ export default function CICDDashboard() {
     setHistory(null);
     try {
       const res = await api.get(
-        `/api/v1/cicd/history/${encodeURIComponent(projectId.trim())}?limit=40${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`
+        `/api/v1/cicd/history/${projectId.trim()}?limit=40${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`
       );
       setHistory(res.data);
     } catch (err) {
@@ -201,7 +202,7 @@ export default function CICDDashboard() {
     setError('');
     setTraining(true);
     try {
-      const res = await api.post(`/api/v1/cicd/train/${encodeURIComponent(projectId.trim())}`);
+      const res = await api.post(`/api/v1/cicd/train/${projectId.trim()}`);
       setModelStatus({ trained: true, ...res.data });
     } catch (err) {
       setError(err.response?.data?.detail || 'Training failed.');
@@ -229,11 +230,15 @@ export default function CICDDashboard() {
         {modelStatus && (
           <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
             modelStatus.trained
-              ? 'bg-green-50 border-green-200 text-green-700'
+              ? modelStatus.data_source === 'synthetic_baseline'
+                ? 'bg-amber-50 border-amber-200 text-amber-700'
+                : 'bg-green-50 border-green-200 text-green-700'
               : 'bg-slate-50 border-slate-200 text-slate-500'
           }`}>
             <Cpu className="w-3.5 h-3.5" />
-            {modelStatus.trained ? `ML Model: ${modelStatus.model_type || 'Ensemble'}` : 'ML Model: untrained (using heuristic)'}
+            {modelStatus.trained
+              ? `ML Model: ${modelStatus.model_type || 'Ensemble'}`
+              : 'ML Model: untrained (using heuristic)'}
           </span>
         )}
       </header>
@@ -350,9 +355,9 @@ export default function CICDDashboard() {
                       <code className="bg-white/60 px-1 rounded text-xs">{forecast.ref}</code> will fail.
                     </p>
                     <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
-                      <span>📦 {forecast.project_name || forecast.project_id}</span>
-                      <span>🔁 {forecast.pipelines_in_history} past pipelines analysed</span>
-                      <span>📝 {forecast.commits_analyzed} commits scanned</span>
+                      <span className="inline-flex items-center gap-1"><Package className="w-3 h-3" />{forecast.project_name || forecast.project_id}</span>
+                      <span className="inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" />{forecast.pipelines_in_history ?? '—'} pipelines analysed</span>
+                      <span className="inline-flex items-center gap-1"><FileCode2 className="w-3 h-3" />{forecast.commits_analyzed ?? '—'} commits scanned</span>
                       {forecast.last_pipeline_status && (
                         <span>Last build: <b className="capitalize">{forecast.last_pipeline_status}</b></span>
                       )}

@@ -72,6 +72,26 @@ async def websocket_endpoint(websocket: WebSocket):
 
 
 @app.on_event("startup")
+async def bootstrap_cicd_model():
+    """Pre-train the CI/CD model on synthetic baseline data if not already trained.
+    This ensures the dashboard never shows 'untrained' on first load."""
+    try:
+        from .services.cicd_forecaster import CICDForecaster, _CICD_MODEL_PATH
+        if not _CICD_MODEL_PATH.exists():
+            _log = logging.getLogger("cicd")
+            _log.info("CI/CD model not found — bootstrapping on synthetic baseline data …")
+            forecaster = CICDForecaster()
+            synthetic_df = forecaster.generate_synthetic_training_data(600)
+            result = forecaster.train_model(synthetic_df, data_source="synthetic_baseline")
+            _log.info(
+                "CI/CD model bootstrapped: accuracy=%.4f auc=%.4f samples=%d",
+                result.get("accuracy", 0), result.get("auc", 0), result.get("samples", 0),
+            )
+    except Exception as _exc:
+        logging.getLogger("cicd").warning("CI/CD model bootstrap failed: %s", _exc)
+
+
+@app.on_event("startup")
 async def apply_migrations():
     """Apply lightweight schema migrations on startup."""
     try:
