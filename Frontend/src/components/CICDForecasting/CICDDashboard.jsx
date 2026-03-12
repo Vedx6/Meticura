@@ -171,7 +171,7 @@ export default function CICDDashboard() {
     setLoading(true);
     setForecast(null);
     try {
-      const res = await api.get(`/api/v1/cicd/forecast/${encodeURIComponent(projectId.trim())}?ref=${encodeURIComponent(ref.trim() || 'main')}`);
+      const res = await api.get(`/api/v1/cicd/forecast/${projectId.trim()}`, { params: { ref: ref.trim() || 'main' } });
       setForecast(res.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Forecast failed.');
@@ -187,7 +187,7 @@ export default function CICDDashboard() {
     setHistory(null);
     try {
       const res = await api.get(
-        `/api/v1/cicd/history/${encodeURIComponent(projectId.trim())}?limit=40${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`
+        `/api/v1/cicd/history/${projectId.trim()}?limit=40${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`
       );
       setHistory(res.data);
     } catch (err) {
@@ -202,7 +202,7 @@ export default function CICDDashboard() {
     setError('');
     setTraining(true);
     try {
-      const res = await api.post(`/api/v1/cicd/train/${encodeURIComponent(projectId.trim())}`);
+      const res = await api.post(`/api/v1/cicd/train/${projectId.trim()}`);
       setModelStatus({ trained: true, ...res.data });
     } catch (err) {
       setError(err.response?.data?.detail || 'Training failed.');

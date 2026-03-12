@@ -48,7 +48,7 @@ def _get_db():
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.get("/forecast/{project_id}")
+@router.get("/forecast/{project_id:path}")
 async def get_failure_forecast(
     project_id: str,
     ref: str = Query("main", description="Branch / ref to forecast"),
@@ -98,7 +98,7 @@ async def analyze_project(
     return result
 
 
-@router.post("/train/{project_id}")
+@router.post("/train/{project_id:path}")
 async def retrain_model(
     project_id: str,
     req: Optional[TrainRequest] = None,
@@ -129,7 +129,7 @@ async def retrain_model(
     return {"status": "trained", "project_id": project_id, **metrics}
 
 
-@router.get("/history/{project_id}")
+@router.get("/history/{project_id:path}")
 async def get_pipeline_history(
     project_id: str,
     ref: Optional[str] = Query(None, description="Filter by branch/ref"),

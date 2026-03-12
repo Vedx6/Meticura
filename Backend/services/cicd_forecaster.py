@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 import numpy as np
 import pandas as pd
+from urllib.parse import quote
 from sklearn.ensemble import (
     GradientBoostingClassifier,
     RandomForestClassifier,
@@ -153,6 +154,13 @@ class CICDForecaster:
 
     # ── GitLab API helpers ────────────────────────────────────────────────────
 
+    @staticmethod
+    def _eid(project_id: str | int) -> str:
+        """URL-encode a project ID / namespace path for use in GitLab API URL paths.
+        Converts 'group/project' → 'group%2Fproject' as required by the GitLab API.
+        """
+        return quote(str(project_id), safe="")
+
     async def _get(self, url: str, params: Optional[Dict[str, Any]] = None) -> Any:
         """GET helper that returns parsed JSON or None on failure."""
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
@@ -162,7 +170,7 @@ class CICDForecaster:
         return None
 
     async def fetch_project_info(self, project_id: str | int) -> Dict[str, Any]:
-        result = await self._get(f"{GITLAB_API}/projects/{project_id}")
+        result = await self._get(f"{GITLAB_API}/projects/{self._eid(project_id)}")
         return result or {}
 
     async def fetch_pipelines(
@@ -187,7 +195,7 @@ class CICDForecaster:
         for page in range(1, max_pages + 1):
             params["page"] = page
             batch = await self._get(
-                f"{GITLAB_API}/projects/{project_id}/pipelines", params
+                f"{GITLAB_API}/projects/{self._eid(project_id)}/pipelines", params
             )
             if not batch:
                 break
@@ -200,7 +208,7 @@ class CICDForecaster:
         self, project_id: str | int, pipeline_id: int
     ) -> Dict[str, Any]:
         result = await self._get(
-            f"{GITLAB_API}/projects/{project_id}/pipelines/{pipeline_id}"
+            f"{GITLAB_API}/projects/{self._eid(project_id)}/pipelines/{pipeline_id}"
         )
         return result or {}
 
@@ -208,7 +216,7 @@ class CICDForecaster:
         self, project_id: str | int, pipeline_id: int
     ) -> List[Dict[str, Any]]:
         result = await self._get(
-            f"{GITLAB_API}/projects/{project_id}/pipelines/{pipeline_id}/jobs",
+            f"{GITLAB_API}/projects/{self._eid(project_id)}/pipelines/{pipeline_id}/jobs",
             {"per_page": 100},
         )
         return result if isinstance(result, list) else []
@@ -217,7 +225,7 @@ class CICDForecaster:
         self, project_id: str | int, sha: str
     ) -> List[Dict[str, Any]]:
         result = await self._get(
-            f"{GITLAB_API}/projects/{project_id}/repository/commits/{sha}/diff"
+            f"{GITLAB_API}/projects/{self._eid(project_id)}/repository/commits/{sha}/diff"
         )
         return result if isinstance(result, list) else []
 
@@ -235,7 +243,7 @@ class CICDForecaster:
         if since:
             params["since"] = since
         result = await self._get(
-            f"{GITLAB_API}/projects/{project_id}/repository/commits", params
+            f"{GITLAB_API}/projects/{self._eid(project_id)}/repository/commits", params
         )
         return result if isinstance(result, list) else []
 
