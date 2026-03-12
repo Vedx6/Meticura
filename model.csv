@@ -1,0 +1,11 @@
+model_name,model_type,task,algorithm,training_samples,test_samples,cv_folds,cv_mean_accuracy,cv_std,test_accuracy,test_precision,test_recall,test_f1,test_auc,cv_mae,cv_r2,notes
+PR Priority Predictor - GradientBoosting,Regressor,Priority Scoring (0-1),GradientBoostingRegressor,8600,2150,5,,,,,,,,0.0024,0.9898,Best single model for priority
+PR Priority Predictor - RandomForest,Regressor,Priority Scoring (0-1),RandomForestRegressor,8600,2150,5,,,,,,,,0.0078,0.9551,
+PR Priority Predictor - XGBoost,Regressor,Priority Scoring (0-1),XGBRegressor,8600,2150,5,,,,,,,,0.0026,0.9883,
+PR Priority Predictor - StackedEnsemble,Regressor,Priority Scoring (0-1),StackingRegressor,8600,2150,5,,,,,,,,0.0026,0.9877,Production model (pr_priority_model.pkl)
+Risk Classifier - RandomForest,Classifier,Risk Classification (LOW/HIGH),RandomForestClassifier,8000,2000,5,0.9792,0.0186,0.975,1.0,0.9,0.9474,0.9907,,,Best single risk classifier
+Risk Classifier - GradientBoosting,Classifier,Risk Classification (LOW/HIGH),GradientBoostingClassifier,8000,2000,5,0.9708,0.0179,0.9667,1.0,0.8667,0.9286,0.9885,,,
+Risk Classifier - LogisticRegression,Classifier,Risk Classification (LOW/HIGH),LogisticRegression,8000,2000,5,0.9604,0.0241,0.975,0.9355,0.9667,0.9508,0.9985,,,Highest AUC
+Risk Classifier - SVM,Classifier,Risk Classification (LOW/HIGH),SVC (RBF kernel),8000,2000,5,0.9583,0.0174,0.9583,0.963,0.8667,0.9123,0.9948,,,
+Risk Classifier - XGBoost,Classifier,Risk Classification (LOW/HIGH),XGBClassifier,8000,2000,5,0.975,0.0193,0.95,0.9615,0.8333,0.8929,0.993,,,
+Risk Classifier - Ensemble (Soft Voting),Classifier,Risk Classification (LOW/HIGH),VotingClassifier (soft),8000,2000,-,-,-,0.9583,1.0,0.8333,0.9091,0.9981,,,Production model — 0 false positives
