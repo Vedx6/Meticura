@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './components/Auth/AuthProvider';
 import LoginPage from './components/Auth/LoginPage';
 import RegisterPage from './components/Auth/RegisterPage';
+import LandingPage from './components/Landing/LandingPage';
 import OnboardingPage from './components/Onboarding/OnboardingPage';
 import Dashboard from './components/Dashboard/Dashboard';
 import KnowledgeMap from './components/KnowledgeMap/KnowledgeMap';
@@ -31,6 +32,7 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public routes */}
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
@@ -46,7 +48,7 @@ function App() {
 
           {/* Main app (protected + full layout) */}
           <Route
-            path="/"
+            path="/app"
             element={
               <ProtectedRoute>
                 <AppLayout />

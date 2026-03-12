@@ -25,23 +25,23 @@ import {
 import api from '../../services/api';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/projects', label: 'Projects', icon: FolderOpen },
-  { to: '/board', label: 'Board', icon: Kanban },
-  { to: '/planner', label: 'Team Planner', icon: Calendar },
-  { to: '/activity', label: 'Activity', icon: Activity },
-  { to: '/docs', label: 'Documents', icon: FileText },
-  { to: '/knowledge', label: 'Knowledge Map', icon: Brain },
-  { to: '/team', label: 'Team', icon: Users },
-  { to: '/insights', label: 'AI Insights', icon: Sparkles },
-  { to: '/reports', label: 'Summary Report', icon: FileBarChart },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/github', label: 'GitHub', icon: Github },
-  { to: '/threats', label: 'Threat Modeling', icon: Shield },
-  { to: '/cicd', label: 'CI/CD Forecast', icon: Workflow },
-  { to: '/tickets', label: 'Tickets', icon: Ticket },
-  { to: '/team-chat', label: 'Team Chat', icon: MessageSquare },
-  { to: '/pr-analysis', label: 'PR Analysis', icon: GitPullRequest },
+  { to: '/app', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/app/projects', label: 'Projects', icon: FolderOpen },
+  { to: '/app/board', label: 'Board', icon: Kanban },
+  { to: '/app/planner', label: 'Team Planner', icon: Calendar },
+  { to: '/app/activity', label: 'Activity', icon: Activity },
+  { to: '/app/docs', label: 'Documents', icon: FileText },
+  { to: '/app/knowledge', label: 'Knowledge Map', icon: Brain },
+  { to: '/app/team', label: 'Team', icon: Users },
+  { to: '/app/insights', label: 'AI Insights', icon: Sparkles },
+  { to: '/app/reports', label: 'Summary Report', icon: FileBarChart },
+  { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/app/github', label: 'GitHub', icon: Github },
+  { to: '/app/threats', label: 'Threat Modeling', icon: Shield },
+  { to: '/app/cicd', label: 'CI/CD Forecast', icon: Workflow },
+  { to: '/app/tickets', label: 'Tickets', icon: Ticket },
+  { to: '/app/team-chat', label: 'Team Chat', icon: MessageSquare },
+  { to: '/app/pr-analysis', label: 'PR Analysis', icon: GitPullRequest },
 ];
 
 const RISK_ICONS = {
@@ -86,7 +86,7 @@ const Sidebar = () => {
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end={item.to === '/app'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 isActive
