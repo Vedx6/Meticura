@@ -3,14 +3,14 @@ import { Clock, FileText, GitBranch, User } from 'lucide-react';
 
 const BADGE_STYLES = {
   URGENT: 'bg-red-100 text-red-700 border-red-200',
-  HIGH: 'bg-amber-100 text-amber-700 border-amber-200',
+  'REVIEW SOON': 'bg-amber-100 text-amber-700 border-amber-200',
   NORMAL: 'bg-blue-100 text-blue-700 border-blue-200',
   LOW: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
 const SCORE_BAR_COLORS = {
   URGENT: 'bg-red-500',
-  HIGH: 'bg-amber-500',
+  'REVIEW SOON': 'bg-amber-500',
   NORMAL: 'bg-blue-500',
   LOW: 'bg-slate-400',
 };

@@ -47,14 +47,11 @@ def _upsert_gitlab_event(db, event_type: str, repo: str, payload: dict, author: 
                 .select("id")
                 .eq("event_type", event_type)
                 .eq("repository", repo)
+                .eq("payload->>id", event_id)
+                .limit(1)
                 .execute()
             )
-            existing_ids = {
-                str(r.get("payload", {}).get("id") or r.get("payload", {}).get("iid") or "")
-                for r in (existing.data or [])
-                if r.get("payload")
-            }
-            if event_id in existing_ids:
+            if existing.data:
                 return False  # already stored
 
         db.table("gitlab_events").insert({

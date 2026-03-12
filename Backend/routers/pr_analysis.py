@@ -50,7 +50,9 @@ def _get_current_user_safe():
         from ..routers.auth import get_current_user
         return get_current_user
     except Exception:
-        return None
+        async def _noop_user():
+            return {}
+        return _noop_user
 
 
 def _get_org_id(user: Dict[str, Any]) -> Optional[str]:

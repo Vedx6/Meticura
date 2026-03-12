@@ -3,13 +3,19 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 
 const COLORS = {
   URGENT: '#ef4444',
-  HIGH: '#f59e0b',
+  'REVIEW SOON': '#f59e0b',
   NORMAL: '#3b82f6',
   LOW: '#94a3b8',
 };
 
 const PriorityDistribution = ({ stats }) => {
-  const dist = stats?.distribution || {};
+  const dist = stats
+    ? {
+        URGENT: stats.urgent_count || 0,
+        'REVIEW SOON': stats.review_soon_count || 0,
+        NORMAL: stats.normal_count || 0,
+      }
+    : {};
   const data = Object.entries(dist)
     .filter(([, v]) => v > 0)
     .map(([name, value]) => ({ name, value }));

@@ -287,6 +287,7 @@ class PRAnalysisService:
                 query = query.eq("project_id", project_id)
             result = query.execute()
             rows = result.data or []
+            entries = []
             for row in rows:
                 entries.append({
                     "pr_number": row.get("pr_number"),

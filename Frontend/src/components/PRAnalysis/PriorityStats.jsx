@@ -25,13 +25,13 @@ const PriorityStats = ({ stats, loading }) => {
     );
   }
 
-  const avgScore = stats.avg_score != null ? (stats.avg_score * 100).toFixed(0) + '%' : '—';
+  const avgScore = stats.avg_priority_score != null ? (stats.avg_priority_score * 100).toFixed(0) + '%' : '—';
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       <StatCard
         label="Total Open PRs"
-        value={stats.total_scored ?? 0}
+        value={stats.total_open_prs ?? 0}
         icon={GitPullRequest}
         color="bg-indigo-500"
       />
@@ -40,7 +40,7 @@ const PriorityStats = ({ stats, loading }) => {
         value={stats.urgent_count ?? 0}
         icon={AlertTriangle}
         color="bg-red-500"
-        sub={stats.total_scored ? `${((stats.urgent_count / stats.total_scored) * 100).toFixed(0)}% of total` : null}
+        sub={stats.total_open_prs ? `${((stats.urgent_count / stats.total_open_prs) * 100).toFixed(0)}% of total` : null}
       />
       <StatCard
         label="Avg Priority Score"
@@ -49,11 +49,11 @@ const PriorityStats = ({ stats, loading }) => {
         color="bg-amber-500"
       />
       <StatCard
-        label="Reallocations"
-        value={stats.reallocation_pending ?? 0}
+        label="Review Soon"
+        value={stats.review_soon_count ?? 0}
         icon={AlertTriangle}
         color="bg-purple-500"
-        sub="pending suggestions"
+        sub="need attention"
       />
     </div>
   );

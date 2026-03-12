@@ -5,7 +5,7 @@ import api from '../../services/api';
 
 const BADGE_STYLES = {
   URGENT: 'bg-red-100 text-red-700',
-  HIGH: 'bg-amber-100 text-amber-700',
+  'REVIEW SOON': 'bg-amber-100 text-amber-700',
   NORMAL: 'bg-blue-100 text-blue-700',
   LOW: 'bg-slate-100 text-slate-600',
 };
@@ -28,7 +28,7 @@ const PRDetailModal = ({ detail, onClose, onRefresh }) => {
 
   const badge = detail.priority_badge || 'NORMAL';
   const score = detail.priority_score != null ? (detail.priority_score * 100).toFixed(0) : '—';
-  const components = detail.score_components || {};
+  const components = detail.breakdown || {};
   const features = detail.features_snapshot || {};
 
   const handleCheckReallocation = async () => {
@@ -79,11 +79,11 @@ const PRDetailModal = ({ detail, onClose, onRefresh }) => {
               <p className="text-[10px] text-[#475569] uppercase tracking-wider">Priority</p>
             </div>
             <div className="flex-1 space-y-2">
-              {components.ml_score != null && <ScoreRow label="ML Model" value={components.ml_score} />}
-              {components.risk_score != null && <ScoreRow label="Risk Score" value={components.risk_score} />}
+              {components.ml_model != null && <ScoreRow label="ML Model" value={components.ml_model} />}
+              {components.risk_engine != null && <ScoreRow label="Risk Score" value={components.risk_engine} />}
               {components.staleness != null && <ScoreRow label="Staleness" value={components.staleness} />}
               {components.reviewer_load != null && <ScoreRow label="Reviewer Load" value={components.reviewer_load} />}
-              {components.dep_factor != null && <ScoreRow label="Dependencies" value={components.dep_factor} />}
+              {components.dependency_flag != null && <ScoreRow label="Dependencies" value={components.dependency_flag} />}
             </div>
           </div>
 

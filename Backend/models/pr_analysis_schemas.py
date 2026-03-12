@@ -78,13 +78,16 @@ class PRAnalyticsStats(BaseModel):
 class ModelInfo(BaseModel):
     """Current ML model metadata."""
 
+    model_name: str = "none"
     model_version: str = "none"
+    is_available: bool = False
+    is_active: bool = False
     accuracy: Optional[float] = None
     f1_score: Optional[float] = None
+    feature_count: int = 0
     training_samples: Optional[int] = None
     feature_columns: List[str] = Field(default_factory=list)
     trained_at: Optional[datetime] = None
-    is_active: bool = False
 
 
 class ScorePRRequest(BaseModel):

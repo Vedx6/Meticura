@@ -2,7 +2,7 @@ import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const PriorityTrend = ({ stats }) => {
-  const trend = stats?.trend || [];
+  const trend = stats?.priority_trend_7d || [];
 
   return (
     <div className="glass-card overflow-hidden">
