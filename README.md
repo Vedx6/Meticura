@@ -164,6 +164,7 @@ All API routes are prefixed with `/api/v1`. Key endpoint groups:
 | Threats | `/threats/*` | Threat modeling |
 
 ---
+## System Architecture
 
 ## License
 
