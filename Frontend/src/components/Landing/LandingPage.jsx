@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   TrendingUp, 
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 const LandingPage = () => {
+<<<<<<< HEAD
   const features = [
     {
       icon: <BarChart3 className="w-6 h-6" />,
@@ -73,6 +74,23 @@ const LandingPage = () => {
       avatar: "EW"
     }
   ];
+=======
+  const [prStats, setPrStats] = useState(null);
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    fetch(`${apiBase}/api/v1/risk/pr-summary`)
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data) setPrStats(data); })
+      .catch(() => {});
+  }, []);
+
+  const totalPRs = prStats ? prStats.open_prs : null;
+  const inReview = prStats
+    ? (prStats.details || []).filter((d) => d.risk_level !== 'LOW').length
+    : null;
+  const riskScore = prStats ? prStats.level : null;
+>>>>>>> 06b68c171b63654ec483fabd986c6a6ca55f11d0
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] overflow-hidden">
@@ -156,6 +174,7 @@ const LandingPage = () => {
                       <h3 className="font-semibold text-slate-700">Team Performance</h3>
                       <span className="text-green-600 text-sm font-medium">+12.5%</span>
                     </div>
+<<<<<<< HEAD
                     <div className="h-32 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-lg flex items-end justify-around p-4">
                       {[65, 80, 45, 90, 70, 85, 60].map((height, i) => (
                         <div key={i} className="w-8 bg-gradient-to-t from-indigo-500 to-purple-500 rounded-t" style={{ height: `${height}%` }}></div>
@@ -178,6 +197,25 @@ const LandingPage = () => {
                       <div className="flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-green-500"></div>
                         <span className="text-sm text-slate-600">PR #234 merged</span>
+=======
+                    {/* Main content */}
+                    <div className="col-span-12 lg:col-span-10 space-y-4">
+                      {/* Stats row */}
+                      <div className="grid grid-cols-4 gap-4">
+                        {[
+                          { label: 'Total PRs', value: totalPRs !== null ? String(totalPRs) : '—', color: 'from-blue-500 to-cyan-500' },
+                          { label: 'In Review', value: inReview !== null ? String(inReview) : '—', color: 'from-purple-500 to-pink-500' },
+                          { label: 'Merged', value: '—', color: 'from-emerald-500 to-teal-500' },
+                          { label: 'Risk Score', value: riskScore || '—', color: riskScore === 'HIGH' ? 'from-red-500 to-rose-500' : riskScore === 'MEDIUM' ? 'from-amber-500 to-orange-500' : 'from-green-500 to-emerald-500' }
+                        ].map((stat, i) => (
+                          <div key={i} className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                            <div className={`text-2xl font-bold bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}>
+                              {stat.value}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">{stat.label}</div>
+                          </div>
+                        ))}
+>>>>>>> 06b68c171b63654ec483fabd986c6a6ca55f11d0
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-blue-500"></div>

@@ -1,88 +1,171 @@
-# Project Name
+# Meticura — AI-Powered DevOps Intelligence Dashboard
 
-## About the Hackathon
+> Built at **Loop Hackathon** — a 24-hour National Level Hackathon by **Bharati Vidyapeeth College of Engineering, Navi Mumbai** in association with **C-DAC**, Ministry of Electronics & IT, Government of India.
 
-**Loop** is a **24-hour National Level Hackathon** organized by **Bharati Vidyapeeth College of Engineering, Navi Mumbai** in association with the **Centre for Development of Advanced Computing (C-DAC)**, Ministry of Electronics & Information Technology, Government of India.
-
-The hackathon focuses on solving real-world problems using modern technologies such as automation, AI systems, and cyber security. Participants are encouraged to build practical, scalable, and impactful solutions.
+Meticura is an intelligent project management and DevOps analytics platform that integrates with **GitLab**, uses **Google Gemini AI** for insights, and employs **ML models** (ensemble classifiers) for PR risk scoring and priority prediction — all backed by a **Supabase PostgreSQL** database.
 
 ---
 
-# Team Development Guidelines
+## Team Members
 
-## 1. Repository Structure
-
-The project will follow a **single monorepo structure**.  
-All components such as frontend, backend, and services must be maintained within this same repository. Do not create separate repositories for individual parts.
-
----
-
-## 2. Team Member Access
-
-The **team leader must add all team members** to the repository so everyone can collaborate and contribute to the project.
+| Name | GitLab / GitHub | Email |
+|------|----------------|-------|
+| Vishal | Vishal-43 | vishalsodmise@gmail.com |
+| Vedant | Vedx6 | vedanttt06@gmail.com |
+| Anurag | Anurag CapCut | anuragcapcut@gmail.com |
+| Dayesh | Dayesh late | latedayesh@gmail.com |
+| Lokesh Konka | Lokesh Konka | konkalokesh372@gmail.com |
+| wastedx7 | wastedx7 | wastedx7@gmail.com |
 
 ---
 
-## 3. Code Push Frequency
+## Tech Stack
 
-Every team member must **push their code at least once every hour**.
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | React 18, Vite, Tailwind CSS, Framer Motion, Recharts, Axios |
+| **Backend** | Python, FastAPI, Gunicorn + Uvicorn |
+| **Database** | Supabase (PostgreSQL) |
+| **AI / LLM** | Google Gemini (`gemini-3-flash-preview`) |
+| **ML Models** | scikit-learn, XGBoost (ensemble risk classifier + stacked PR priority predictor) |
+| **Auth** | JWT (PyJWT + passlib/bcrypt) |
+| **Integrations** | GitLab API (MRs, commits, pipelines), WebSockets |
+| **Infra / Deploy** | Docker Compose, Nginx load balancer (2 backend replicas), Railway / Render |
 
-Recommended workflow:
+---
+
+## Project Structure
+
+```
+meticura/
+├── Backend/
+│   ├── main.py              # FastAPI app entry point
+│   ├── core/                # Config, WebSocket manager
+│   ├── routers/             # 20+ API route modules
+│   ├── services/            # Business logic & integrations
+│   ├── ml/                  # ML models, trainers, seed data
+│   ├── models/              # Pydantic schemas
+│   ├── data_collection/     # Dataset pipeline & ensemble trainer
+│   └── sql/                 # SQL migration scripts
+├── Frontend/
+│   ├── src/
+│   │   ├── components/      # 28 React component directories
+│   │   ├── services/        # Axios API client (api.js)
+│   │   └── App.jsx          # 18+ routes
+│   └── package.json
+├── infra/                   # DB schema, seed data, migrations
+├── nginx/                   # Nginx configs (load balancer + frontend)
+├── docker-compose.yml       # Full-stack orchestration
+└── .env                     # Environment variables (not committed)
+```
+
+---
+
+## Prerequisites
+
+- **Python 3.10+**
+- **Node.js 18+** (or Bun)
+- **Docker & Docker Compose** (for containerized deployment)
+- A **Supabase** project (free tier works)
+- A **Google Gemini API key**
+- (Optional) A **GitLab personal access token** with `read_api` scope
+
+---
+
+## Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+# Required
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-supabase-anon-key
+GEMINI_API_KEY=your-gemini-api-key
+JWT_SECRET=a-strong-random-secret
+
+# Optional
+GITLAB_TOKEN=your-gitlab-pat
+GITLAB_ORG=your-gitlab-group
+GITLAB_URL=https://gitlab.com
+LLM_MODEL=gemini-3-flash-preview
+CORS_ORIGINS=http://localhost:5173
+ENVIRONMENT=development
+```
+
+---
+
+## How to Run
+
+### Option 1 — Docker Compose (Recommended)
 
 ```bash
-git pull origin main
-git add .
-git commit -m "short meaningful message"
-git push origin main
+docker compose up --build
 ```
 
-Always pull the latest changes before pushing to avoid merge conflicts.
+This starts:
+- **Nginx load balancer** on port `80`
+- **2 backend replicas** (FastAPI + Gunicorn)
+- **Frontend** (Vite production build served via Nginx)
+
+Open [http://localhost](http://localhost) in your browser.
+
+### Option 2 — Run Locally (Development)
+
+**1. Backend**
+
+```bash
+# Create and activate virtual environment
+python -m venv .venv
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r Backend/requirements.txt
+
+# Run the backend
+uvicorn Backend.main:app --reload --port 8000
+```
+
+API docs available at [http://localhost:8000/docs](http://localhost:8000/docs)
+
+**2. Frontend**
+
+```bash
+cd Frontend
+
+# Install dependencies
+npm install    # or: bun install
+
+# Start dev server
+npm run dev    # or: bun dev
+```
+
+Frontend available at [http://localhost:5173](http://localhost:5173)
 
 ---
 
-## 4. API Keys and Secrets
+## API Overview
 
-**Do not push API keys, tokens, or sensitive credentials to the repository.**
+All API routes are prefixed with `/api/v1`. Key endpoint groups:
 
-Use environment variables instead and add the following files to `.gitignore`:
-
-```
-.env
-.env.local
-```
-
----
-
-## 5. Documentation Requirement
-
-Proper documentation is required for all parts of the project. It should include:
-
-- Setup instructions
-- How to run the project
-- Project folder structure
-- APIs or services used
-- Dependencies and installation steps
+| Module | Endpoints | Description |
+|--------|-----------|-------------|
+| Auth | `/auth/*` | Register, login, JWT tokens |
+| Chat | `/chat/*` | AI assistant (Gemini-powered) with history |
+| GitLab Sync | `/gitlab/*` | Sync projects, MRs, commits, pipelines |
+| PR Analysis | `/pr-analysis/*` | ML-based PR risk & priority scoring |
+| Analytics | `/analytics/*` | Commit stats, velocity, code churn |
+| Workload | `/workload/*` | Team workload tracking |
+| Risk | `/risk/*` | Project risk assessment |
+| Tickets | `/tickets/*` | Issue / ticket management |
+| Reports | `/reports/*` | AI-generated sprint summaries |
+| CI/CD | `/cicd/*` | Pipeline forecasting |
+| Knowledge | `/knowledge/*` | Developer expertise mapping |
+| Planner | `/planner/*` | Sprint & team planning |
+| Threats | `/threats/*` | Threat modeling |
 
 ---
+## System Architecture
+\meticura\System Architecture.png
+## License
 
-## 6. Commit Message Standards
-
-Use **clear and meaningful commit messages**.
-
-Examples:
-
-```
-feat: add authentication module
-fix: resolve login bug
-docs: update README
-refactor: optimize database queries
-```
-
-Avoid vague messages like `update` or `changes`.
-
----
-
-## 7. Maintain Clean Code
-
-Code should be readable, organized, and follow proper naming conventions.  
-Avoid unnecessary files and keep the project structure clean. Add comments where needed.
+Hackathon project — all rights reserved by the team.
