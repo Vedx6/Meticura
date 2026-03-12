@@ -17,7 +17,7 @@ const LoginPage = () => {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/');
+      navigate('/app');
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (Array.isArray(detail)) {

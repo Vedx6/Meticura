@@ -18,7 +18,7 @@ const RegisterPage = () => {
     setLoading(true);
     try {
       await register(email, password, fullName);
-      navigate('/');
+      navigate('/app');
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (Array.isArray(detail)) {
