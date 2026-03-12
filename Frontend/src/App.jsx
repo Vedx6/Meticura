@@ -1,35 +1,37 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AuthProvider } from './components/Auth/AuthProvider';
-import LoginPage from './components/Auth/LoginPage';
-import RegisterPage from './components/Auth/RegisterPage';
-import LandingPage from './components/Landing/LandingPage';
-import OnboardingPage from './components/Onboarding/OnboardingPage';
-import Dashboard from './components/Dashboard/Dashboard';
-import KnowledgeMap from './components/KnowledgeMap/KnowledgeMap';
 import AppLayout from './components/Layout/AppLayout';
 import ProtectedRoute from './components/Layout/ProtectedRoute';
-import ProjectView from './components/ProjectView/ProjectView';
-import KanbanBoard from './components/KanbanBoard/KanbanBoard';
-import ActivityTimeline from './components/ActivityTimeline/ActivityTimeline';
-import TeamPlanner from './components/TeamPlanner/TeamPlanner';
-import DocumentsView from './components/Documents/DocumentsView';
-import TeamManagement from './components/TeamManagement/TeamManagement';
-import AIInsights from './components/AIInsights/AIInsights';
-import SummaryReport from './components/SummaryReport/SummaryReport';
-import AnalyticsDashboard from './components/Analytics/AnalyticsDashboard';
-import GitHubConnect from './components/GitHubConnect/GitHubConnect';
-import ThreatModeling from './components/ThreatModeling/ThreatModeling';
-import CICDDashboard from './components/CICDForecasting/CICDDashboard';
-import TicketsView from './components/Tickets/TicketsView';
-import TeamChat from './components/TeamChat/TeamChat';
-import PRAnalysis from './components/PRAnalysis/PRAnalysis';
+
+const LoginPage = lazy(() => import('./components/Auth/LoginPage'));
+const RegisterPage = lazy(() => import('./components/Auth/RegisterPage'));
+const LandingPage = lazy(() => import('./components/Landing/LandingPage'));
+const OnboardingPage = lazy(() => import('./components/Onboarding/OnboardingPage'));
+const Dashboard = lazy(() => import('./components/Dashboard/Dashboard'));
+const KnowledgeMap = lazy(() => import('./components/KnowledgeMap/KnowledgeMap'));
+const ProjectView = lazy(() => import('./components/ProjectView/ProjectView'));
+const KanbanBoard = lazy(() => import('./components/KanbanBoard/KanbanBoard'));
+const ActivityTimeline = lazy(() => import('./components/ActivityTimeline/ActivityTimeline'));
+const TeamPlanner = lazy(() => import('./components/TeamPlanner/TeamPlanner'));
+const DocumentsView = lazy(() => import('./components/Documents/DocumentsView'));
+const TeamManagement = lazy(() => import('./components/TeamManagement/TeamManagement'));
+const AIInsights = lazy(() => import('./components/AIInsights/AIInsights'));
+const SummaryReport = lazy(() => import('./components/SummaryReport/SummaryReport'));
+const AnalyticsDashboard = lazy(() => import('./components/Analytics/AnalyticsDashboard'));
+const GitHubConnect = lazy(() => import('./components/GitHubConnect/GitHubConnect'));
+const ThreatModeling = lazy(() => import('./components/ThreatModeling/ThreatModeling'));
+const CICDDashboard = lazy(() => import('./components/CICDForecasting/CICDDashboard'));
+const TicketsView = lazy(() => import('./components/Tickets/TicketsView'));
+const TeamChat = lazy(() => import('./components/TeamChat/TeamChat'));
+const PRAnalysis = lazy(() => import('./components/PRAnalysis/PRAnalysis'));
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={<div className="flex items-center justify-center h-screen"><div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" /></div>}>
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<LandingPage />} />
@@ -76,6 +78,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );
