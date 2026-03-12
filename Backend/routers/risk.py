@@ -158,15 +158,7 @@ async def get_pr_risk_summary():
         except Exception:
             pass
 
-    if not pr_events:
-        return {
-            "level": "LOW",
-            "color": "GREEN",
-            "score": 0,
-            "reasons": ["No open pull requests found"],
-            "open_prs": 0,
-            "details": [],
-        }
+    
 
     total_score = 0
     all_reasons: list = []

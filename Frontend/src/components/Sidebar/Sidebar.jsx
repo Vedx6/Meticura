@@ -21,6 +21,8 @@ import {
   Ticket,
   MessageSquare,
   GitPullRequest,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -53,11 +55,18 @@ const RISK_ICONS = {
 const RISK_COLORS = {
   HIGH: 'text-red-500',
   MEDIUM: 'text-amber-500',
-  LOW: 'text-green-500',
+  LOW: 'text-emerald-500',
+};
+
+const RISK_BG = {
+  HIGH: 'bg-red-50',
+  MEDIUM: 'bg-amber-50',
+  LOW: 'bg-emerald-50',
 };
 
 const Sidebar = () => {
   const [riskLevel, setRiskLevel] = useState('LOW');
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const fetchRisk = async () => {
@@ -66,7 +75,7 @@ const Sidebar = () => {
         const level = String(response.data?.level || 'LOW').toUpperCase();
         setRiskLevel(level);
       } catch {
-        return;
+        setRiskLevel('LOW');
       }
     };
 
@@ -76,10 +85,19 @@ const Sidebar = () => {
   }, []);
 
   const RiskIcon = RISK_ICONS[riskLevel] || ShieldCheck;
-  const riskColor = RISK_COLORS[riskLevel] || 'text-green-500';
+  const riskColor = RISK_COLORS[riskLevel] || 'text-emerald-500';
+  const riskBg = RISK_BG[riskLevel] || 'bg-emerald-50';
 
   return (
-    <aside className="w-56 glass-sidebar min-h-[calc(100vh-64px)] p-4 space-y-1">
+    <aside className={`${collapsed ? 'w-20' : 'w-60'} glass-sidebar min-h-[calc(100vh-64px)] p-3 space-y-1 transition-all duration-300 relative`}>
+      {/* Collapse Button */}
+      <button 
+        onClick={() => setCollapsed(!collapsed)}
+        className="absolute -right-3 top-6 w-6 h-6 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-sm hover:bg-gray-50 transition-colors z-10"
+      >
+        {collapsed ? <ChevronRight className="w-4 h-4 text-gray-500" /> : <ChevronLeft className="w-4 h-4 text-gray-500" />}
+      </button>
+
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         return (
@@ -90,23 +108,32 @@ const Sidebar = () => {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 isActive
-                  ? 'bg-indigo-500/10 text-indigo-600 shadow-sm'
+                  ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25'
                   : 'text-[#475569] hover:bg-white/60 hover:text-[#0F172A]'
               }`
             }
+            title={collapsed ? item.label : undefined}
           >
-            <Icon className="w-4 h-4" />
-            {item.label}
+            <Icon className="w-5 h-5 flex-shrink-0" />
+            {!collapsed && <span>{item.label}</span>}
           </NavLink>
         );
       })}
 
-      <div className="pt-6 mt-6 border-t border-white/30">
-        <div className="flex items-center gap-2 px-3 py-2">
-          <RiskIcon className={`w-4 h-4 ${riskColor}`} />
-          <span className={`text-xs font-bold uppercase tracking-wider ${riskColor}`}>
-            Risk: {riskLevel}
-          </span>
+      {/* Risk Indicator */}
+      <div className="pt-4 mt-4 border-t border-white/30">
+        <div className={`flex items-center gap-3 px-3 py-3 rounded-xl ${riskBg} transition-all`}>
+          <div className={`p-2 rounded-lg bg-white/80 shadow-sm`}>
+            <RiskIcon className={`w-5 h-5 ${riskColor}`} />
+          </div>
+          {!collapsed && (
+            <div>
+              <div className={`text-xs font-bold uppercase tracking-wider ${riskColor}`}>
+                Risk: {riskLevel}
+              </div>
+              <div className="text-xs text-gray-500">System Status</div>
+            </div>
+          )}
         </div>
       </div>
     </aside>
@@ -114,3 +141,4 @@ const Sidebar = () => {
 };
 
 export default Sidebar;
+

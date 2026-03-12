@@ -4,7 +4,6 @@ import ContributionChart from './ContributionChart';
 import ErrorBoundary from '../ErrorBoundary';
 import GitGraph from './GitGraph';
 import InsightsFeed from '../InsightsFeed/InsightsFeed';
-import RiskBadge from '../RiskBadge/RiskBadge';
 import WorkloadTracker from '../WorkloadTracker/WorkloadTracker';
 
 const Dashboard = () => {
@@ -13,11 +12,7 @@ const Dashboard = () => {
       <header>
         <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Executive Overview</h2>
         <p className="text-[#475569] mt-1 text-lg">Real-time risk scoring and developer activity insights</p>
-      </header>
-
-      <ErrorBoundary label="Risk Badge">
-        <RiskBadge />
-      </ErrorBoundary>
+      </header> 
 
       {/* Git Contribution Heatmap */}
       <ErrorBoundary label="Contribution Chart">
