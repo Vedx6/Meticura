@@ -1,12 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { GitBranch, GitCommit, Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import UserActivityPopup from './UserActivityPopup';
 
 const BRANCH_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
 
 const GitGraph = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [popupUser, setPopupUser] = useState(null);
+  const [popupAnchor, setPopupAnchor] = useState(null);
+
+  const handleActorClick = useCallback((e, actor) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPopupUser(actor);
+    setPopupAnchor(rect);
+  }, []);
+
+  const closePopup = useCallback(() => {
+    setPopupUser(null);
+    setPopupAnchor(null);
+  }, []);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -153,7 +168,10 @@ const GitGraph = () => {
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
                         {node.branch.slice(0, 24)}
                       </span>
-                      <span className="text-[10px] text-slate-400">{node.actor}</span>
+                      <span
+                        className="text-[10px] text-indigo-500 hover:text-indigo-700 cursor-pointer hover:underline font-medium"
+                        onClick={(e) => handleActorClick(e, node.actor)}
+                      >{node.actor}</span>
                       {node.timestamp && (
                         <span className="text-[10px] text-slate-300">
                           {new Date(node.timestamp).toLocaleDateString()}
@@ -173,6 +191,14 @@ const GitGraph = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {popupUser && (
+        <UserActivityPopup
+          username={popupUser}
+          onClose={closePopup}
+          anchorRect={popupAnchor}
+        />
       )}
     </div>
   );

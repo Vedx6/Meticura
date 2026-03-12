@@ -190,3 +190,111 @@ async def get_activity_timeline(
 
     activities.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
     return {"activities": activities[:limit]}
+
+
+@router.get("/user/{username}")
+async def get_user_activity(
+    username: str,
+    limit: int = 10,
+    current_user: dict = Depends(get_current_user),
+):
+    """Return recent commits, merge requests, and issues for a specific user."""
+    org_id = get_user_org_id(current_user["email"])
+    commits: list = []
+    merge_requests: list = []
+    issues: list = []
+
+    # 1. Commits / events from DB filtered by actor
+    db = get_db()
+    if db:
+        try:
+            result = (
+                db.table("gitlab_events")
+                .select("*")
+                .order("created_at", desc=True)
+                .limit(limit * 3)
+                .execute()
+            )
+            for row in (result.data or []):
+                payload = row.get("payload") or {}
+                actor_name = (
+                    payload.get("user_username")
+                    or payload.get("sender", {}).get("login")
+                    or payload.get("user", {}).get("username", "")
+                )
+                if username.lower() not in actor_name.lower():
+                    continue
+                evt_type = row.get("event_type", "event")
+                if evt_type == "push":
+                    for c in (payload.get("commits") or []):
+                        commits.append({
+                            "id": c.get("id", "")[:8],
+                            "message": c.get("message", ""),
+                            "timestamp": c.get("timestamp") or row.get("created_at", ""),
+                            "url": c.get("url", ""),
+                            "repo": row.get("repository", ""),
+                        })
+                elif evt_type == "pull_request":
+                    oa = payload.get("object_attributes", {})
+                    merge_requests.append({
+                        "id": row.get("id"),
+                        "iid": oa.get("iid"),
+                        "title": oa.get("title", ""),
+                        "state": oa.get("state", ""),
+                        "url": oa.get("url", ""),
+                        "timestamp": oa.get("updated_at") or row.get("created_at", ""),
+                        "repo": row.get("repository", ""),
+                    })
+        except Exception:
+            pass
+
+    # 2. Live GitLab MRs and issues
+    gitlab_org = _get_org_gitlab_org(org_id)
+    if gitlab_org:
+        try:
+            gl = GitLabIntegration(base_url=_get_org_gitlab_url(org_id))
+            mrs = await gl.get_member_open_mrs(username, limit=limit)
+            for mr in mrs:
+                merge_requests.append({
+                    "id": mr["id"],
+                    "iid": mr.get("iid"),
+                    "title": mr["title"],
+                    "state": mr["state"],
+                    "url": mr.get("web_url", ""),
+                    "timestamp": mr.get("updated_at") or mr.get("created_at", ""),
+                    "repo": "",
+                    "ml_risk": mr.get("ml_risk"),
+                })
+            user_issues = await gl.get_member_assigned_issues(username, limit=limit)
+            for issue in user_issues:
+                issues.append({
+                    "id": issue["id"],
+                    "iid": issue.get("iid"),
+                    "title": issue["title"],
+                    "state": issue["state"],
+                    "url": issue.get("web_url", ""),
+                    "timestamp": issue.get("created_at", ""),
+                    "labels": issue.get("labels", []),
+                })
+        except Exception:
+            pass
+
+    # Deduplicate MRs by id
+    seen_mr = set()
+    unique_mrs = []
+    for mr in merge_requests:
+        if mr["id"] not in seen_mr:
+            seen_mr.add(mr["id"])
+            unique_mrs.append(mr)
+    merge_requests = unique_mrs
+
+    commits.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+    merge_requests.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+    issues.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+
+    return {
+        "username": username,
+        "commits": commits[:limit],
+        "merge_requests": merge_requests[:limit],
+        "issues": issues[:limit],
+    }
