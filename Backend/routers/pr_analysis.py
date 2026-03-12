@@ -112,9 +112,9 @@ async def score_single_pr(
 ):
     """Compute / refresh the priority score for a single PR."""
     org_id = _get_org_id(user)
+    pr_data = body.model_dump()
     result = await _analysis_service.score_pr(
-        pr_number=body.pr_number,
-        repository=body.repository,
+        pr_data=pr_data,
         org_id=org_id,
     )
     if not result:
@@ -131,8 +131,9 @@ async def score_all_prs(
 ):
     """Batch-rescore every open PR for the organization."""
     org_id = _get_org_id(user)
-    scored = await _analysis_service.score_all_open_prs(org_id=org_id)
-    return {"message": f"Scored {scored} open PRs", "count": scored}
+    result = await _analysis_service.score_all_open_prs(org_id=org_id)
+    count = result.get("scored", 0) if isinstance(result, dict) else int(result or 0)
+    return {"message": f"Scored {count} open PRs", "count": count}
 
 
 @router.get(

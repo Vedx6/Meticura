@@ -83,7 +83,14 @@ class ReallocationEngine:
             result = query.execute()
             return result.data or []
         except Exception as exc:
-            _log.warning("Failed to fetch pending suggestions: %s", exc)
+            msg = str(exc)
+            if "PGRST205" in msg or "42P01" in msg:
+                _log.error(
+                    "Table 'pr_reallocation_log' not found. "
+                    "Run infra/migrate_pr_tables.sql in Supabase SQL Editor."
+                )
+            else:
+                _log.warning("Failed to fetch pending suggestions: %s", exc)
             return []
 
     async def accept_suggestion(self, suggestion_id: str) -> bool:

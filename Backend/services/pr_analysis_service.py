@@ -50,6 +50,15 @@ def _badge_for(score: float) -> str:
 # ---------------------------------------------------------------------------
 
 
+_DB_TABLE_MISSING_CODES = {"PGRST205", "42P01"}
+
+
+def _is_missing_table(exc: Exception) -> bool:
+    """Return True when the exception is a Supabase 'table not found' error."""
+    msg = str(exc)
+    return any(code in msg for code in _DB_TABLE_MISSING_CODES)
+
+
 class PRAnalysisService:
     """Stateless orchestrator — instantiable from any router / webhook."""
 
@@ -134,29 +143,128 @@ class PRAnalysisService:
     # ── Batch score ──────────────────────────────────────────
 
     async def score_all_open_prs(self, org_id: Optional[str] = None) -> Dict[str, Any]:
-        """Re-score all open PRs stored in gitlab_events for the org."""
+        """Re-score all open PRs: pulls from GitLab API directly + any stored webhook events."""
         db = _get_db()
         if not db:
             return {"scored": 0, "error": "DB not available"}
 
-        pr_events: List[Dict[str, Any]] = []
+        # Keyed by (pr_number, repository) — prefer GitLab API data over webhook stubs
+        pr_map: Dict[tuple, Dict[str, Any]] = {}
+
+        # 1) Fetch live open MRs straight from GitLab API
+        try:
+            gitlab_mrs = await self._fetch_gitlab_open_mrs(org_id)
+            for pr in gitlab_mrs:
+                key = (pr["pr_number"], pr["repository"])
+                pr_map[key] = pr
+        except Exception as exc:
+            _log.warning("GitLab API MR fetch failed: %s", exc)
+
+        # 2) Fill in any webhook events not already covered
         try:
             query = db.table("gitlab_events").select("*").eq("event_type", "pull_request").order("created_at", desc=True).limit(100)
+            if org_id:
+                query = query.eq("org_id", org_id)
             result = query.execute()
-            pr_events = result.data or []
+            for event in (result.data or []):
+                pr_data = self._event_to_pr_data(event)
+                key = (pr_data["pr_number"], pr_data["repository"])
+                if key not in pr_map:
+                    pr_map[key] = pr_data
         except Exception as exc:
             _log.warning("Failed to fetch PR events: %s", exc)
 
         scored = 0
-        for event in pr_events:
-            pr_data = self._event_to_pr_data(event)
+        for pr_data in pr_map.values():
             try:
                 await self.score_pr(pr_data, org_id)
                 scored += 1
             except Exception as exc:
-                _log.warning("Failed to score PR from event %s: %s", event.get("id"), exc)
+                _log.warning("Failed to score PR %s: %s", pr_data.get("pr_number"), exc)
 
         return {"scored": scored}
+
+    async def _fetch_gitlab_open_mrs(self, org_id: Optional[str]) -> List[Dict[str, Any]]:
+        """Fetch open MRs directly from GitLab API using the org's configured project."""
+        import httpx
+        from urllib.parse import quote
+        from datetime import datetime, timezone
+        from ..core.config import settings
+
+        # Resolve org's gitlab_project and optional self-hosted URL
+        gitlab_project: Optional[str] = None
+        base_url = (settings.GITLAB_URL or "https://gitlab.com").rstrip("/")
+
+        if org_id:
+            db = _get_db()
+            if db:
+                try:
+                    res = db.table("organizations").select("gitlab_project,gitlab_url,gitlab_org").eq("id", org_id).execute()
+                    org = (res.data or [{}])[0]
+                    proj = org.get("gitlab_project") or None
+                    namespace = org.get("gitlab_org") or None
+                    if proj:
+                        # Build full path if namespace not already embedded
+                        if namespace and "/" not in proj:
+                            gitlab_project = f"{namespace}/{proj}"
+                        else:
+                            gitlab_project = proj
+                    if org.get("gitlab_url"):
+                        base_url = org["gitlab_url"].rstrip("/")
+                except Exception:
+                    pass
+
+        if not gitlab_project:
+            _log.info("No gitlab_project configured for org %s — skipping live MR fetch", org_id)
+            return []
+
+        api_base = f"{base_url}/api/v4"
+        headers: Dict[str, str] = {"Accept": "application/json"}
+        if settings.GITLAB_TOKEN:
+            headers["PRIVATE-TOKEN"] = settings.GITLAB_TOKEN
+
+        encoded = quote(gitlab_project, safe="")
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            r = await client.get(
+                f"{api_base}/projects/{encoded}/merge_requests",
+                params={"state": "opened", "per_page": 50, "order_by": "updated_at"},
+                headers=headers,
+            )
+
+        if r.status_code != 200:
+            _log.warning("GitLab MR endpoint returned %s for project %s", r.status_code, gitlab_project)
+            return []
+
+        mrs: List[Dict[str, Any]] = []
+        for mr in r.json():
+            hours_open = 0.0
+            if mr.get("created_at"):
+                try:
+                    dt = datetime.fromisoformat(mr["created_at"].replace("Z", "+00:00"))
+                    hours_open = round((datetime.now(timezone.utc) - dt).total_seconds() / 3600, 1)
+                except Exception:
+                    pass
+            mrs.append({
+                "pr_number": mr["iid"],
+                "repository": gitlab_project,
+                "pr_title": mr.get("title", ""),
+                "pr_url": mr.get("web_url"),
+                "author": mr.get("author", {}).get("username"),
+                "reviewers": [rv.get("username") for rv in (mr.get("reviewers") or [])],
+                "reviewer_count": len(mr.get("reviewers") or []),
+                "files_changed": int(mr.get("changes_count") or 0),
+                "lines_added": int(mr.get("lines_added") or 0),
+                "lines_deleted": int(mr.get("lines_deleted") or 0),
+                "dependencies_changed": False,
+                "has_tests": False,
+                "review_comment_count": int(mr.get("user_notes_count") or 0),
+                "hours_open": hours_open,
+                "target_branch": mr.get("target_branch"),
+                "labels": list(mr.get("labels") or []),
+            })
+
+        _log.info("Fetched %d open MRs from GitLab for project %s", len(mrs), gitlab_project)
+        return mrs
 
     # ── Queue ────────────────────────────────────────────────
 
@@ -164,6 +272,7 @@ class PRAnalysisService:
         self,
         org_id: Optional[str] = None,
         project_id: Optional[int] = None,
+        limit: int = 100,
     ) -> List[Dict[str, Any]]:
         """Return priority-ranked open PRs."""
         db = _get_db()
@@ -171,15 +280,13 @@ class PRAnalysisService:
             return []
 
         try:
-            query = db.table("pr_priority_scores").select("*").eq("is_open", True).order("priority_score", desc=True).limit(100)
+            query = db.table("pr_priority_scores").select("*").eq("is_open", True).order("priority_score", desc=True).limit(limit)
             if org_id:
                 query = query.eq("org_id", org_id)
             if project_id:
                 query = query.eq("project_id", project_id)
             result = query.execute()
             rows = result.data or []
-
-            entries = []
             for row in rows:
                 entries.append({
                     "pr_number": row.get("pr_number"),
@@ -199,17 +306,25 @@ class PRAnalysisService:
                 })
             return entries
         except Exception as exc:
-            _log.warning("Queue fetch error: %s", exc)
+            if _is_missing_table(exc):
+                _log.error(
+                    "Table 'pr_priority_scores' not found. "
+                    "Run infra/migrate_pr_tables.sql in Supabase SQL Editor."
+                )
+            else:
+                _log.warning("Queue fetch error: %s", exc)
             return []
 
     # ── Single PR detail ─────────────────────────────────────
 
-    async def get_pr_detail(self, pr_number: int, org_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    async def get_pr_detail(self, pr_number: int, repository: str = "", org_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         db = _get_db()
         if not db:
             return None
         try:
             query = db.table("pr_priority_scores").select("*").eq("pr_number", pr_number).order("scored_at", desc=True).limit(1)
+            if repository:
+                query = query.eq("repository", repository)
             if org_id:
                 query = query.eq("org_id", org_id)
             result = query.execute()
@@ -296,7 +411,13 @@ class PRAnalysisService:
                 )[:5]
                 stats["top_bottleneck_reviewers"] = bottlenecks
         except Exception as exc:
-            _log.warning("Stats fetch error: %s", exc)
+            if _is_missing_table(exc):
+                _log.error(
+                    "Table 'pr_priority_scores' not found. "
+                    "Run infra/migrate_pr_tables.sql in Supabase SQL Editor."
+                )
+            else:
+                _log.warning("Stats fetch error: %s", exc)
 
         # Reallocation acceptance rate
         try:
@@ -306,8 +427,9 @@ class PRAnalysisService:
             if decided:
                 accepted = sum(1 for r in decided if r["was_accepted"])
                 stats["reallocation_acceptance_rate"] = round(accepted / len(decided), 3)
-        except Exception:
-            pass
+        except Exception as exc:
+            if not _is_missing_table(exc):
+                _log.warning("Reallocation rate fetch error: %s", exc)
 
         return stats
 
