@@ -440,7 +440,8 @@ async def code_churn(
         pass
 
     daily_list = sorted(
-        [{"date": d, "additions": v["additions"], "deletions": v["deletions"]} for d, v in daily_churn.items()]
+        [{"date": d, "additions": v["additions"], "deletions": v["deletions"]} for d, v in daily_churn.items()],
+        key=lambda x: x["date"]
     )
 
     total_added = sum(d["additions"] for d in daily_list)
