@@ -165,7 +165,7 @@ All API routes are prefixed with `/api/v1`. Key endpoint groups:
 
 ---
 ## System Architecture
-
+\meticura\System Architecture.png
 ## License
 
 Hackathon project — all rights reserved by the team.
