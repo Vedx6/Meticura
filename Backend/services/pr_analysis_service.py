@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from ..ml.pr_priority_predictor import predict_priority, is_model_available
 from ..services.risk_engine import compute_pr_risk
+from ..services.reallocation_engine import ReallocationEngine
 
 _log = logging.getLogger("pr_analysis")
 
@@ -175,12 +176,22 @@ class PRAnalysisService:
             _log.warning("Failed to fetch PR events: %s", exc)
 
         scored = 0
+        realloc_engine = ReallocationEngine()
+        scored_results = []
         for pr_data in pr_map.values():
             try:
-                await self.score_pr(pr_data, org_id)
+                result = await self.score_pr(pr_data, org_id)
                 scored += 1
+                scored_results.append(result)
             except Exception as exc:
                 _log.warning("Failed to score PR %s: %s", pr_data.get("pr_number"), exc)
+
+        # Auto-check reallocation triggers for scored PRs
+        for result in scored_results:
+            try:
+                await realloc_engine.check_and_suggest(result, org_id=org_id)
+            except Exception as exc:
+                _log.debug("Reallocation check failed for PR %s: %s", result.get("pr_number"), exc)
 
         return {"scored": scored}
 
@@ -411,6 +422,32 @@ class PRAnalysisService:
                     reverse=True,
                 )[:5]
                 stats["top_bottleneck_reviewers"] = bottlenecks
+
+                # Build 7-day priority trend from scored_at timestamps
+                from collections import defaultdict
+                day_buckets: Dict[str, List[float]] = defaultdict(list)
+                for r in rows:
+                    sa = r.get("scored_at")
+                    if sa:
+                        try:
+                            day_str = str(sa)[:10]  # "YYYY-MM-DD"
+                            day_buckets[day_str].append(r.get("priority_score", 0))
+                        except Exception:
+                            pass
+                if day_buckets:
+                    sorted_days = sorted(day_buckets.keys())[-7:]
+                    trend_data = []
+                    for d in sorted_days:
+                        day_scores = day_buckets[d]
+                        avg_s = sum(day_scores) / len(day_scores) if day_scores else 0
+                        urgent_r = sum(1 for s in day_scores if s > 0.7) / len(day_scores) if day_scores else 0
+                        trend_data.append({
+                            "date": d,
+                            "avg_score": round(avg_s, 3),
+                            "urgent_ratio": round(urgent_r, 3),
+                        })
+                    stats["priority_trend_7d"] = trend_data
+
         except Exception as exc:
             if _is_missing_table(exc):
                 _log.error(
