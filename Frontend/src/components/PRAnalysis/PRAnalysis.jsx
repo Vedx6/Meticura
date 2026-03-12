@@ -35,8 +35,21 @@ const PRAnalysis = () => {
     }
   }, []);
 
+  // On first load: if queue is empty, auto-score so live GitLab MRs appear immediately
   useEffect(() => {
-    fetchAll();
+    const init = async () => {
+      try {
+        const queueRes = await api.get('/api/v1/pr-analysis/queue?limit=30');
+        const existing = Array.isArray(queueRes.data) ? queueRes.data : [];
+        if (existing.length === 0) {
+          setScoring(true);
+          try { await api.post('/api/v1/pr-analysis/score-all'); } catch { /* silent */ }
+          setScoring(false);
+        }
+      } catch { /* silent */ }
+      await fetchAll();
+    };
+    init();
     const interval = setInterval(fetchAll, 30000);
     return () => clearInterval(interval);
   }, [fetchAll]);
