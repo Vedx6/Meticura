@@ -41,7 +41,7 @@ const GitGraph = () => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 flex items-center justify-center">
+      <div className="glass-card p-8 flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
       </div>
     );
@@ -79,8 +79,8 @@ const GitGraph = () => {
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+    <div className="glass-card overflow-hidden">
+      <div className="px-5 py-4 border-b border-white/30 flex items-center gap-2">
         <GitBranch className="w-4 h-4 text-indigo-500" />
         <h3 className="font-bold text-slate-800 text-sm">Git Graph</h3>
         <span className="text-xs text-slate-400 ml-2">{events.length} recent events</span>
@@ -157,7 +157,7 @@ const GitGraph = () => {
               {nodes.map((node, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-3 px-3 hover:bg-slate-50 transition-colors"
+                  className="flex items-center gap-3 px-3 hover:bg-white/40 transition-all duration-200"
                   style={{ height: ROW_H }}
                 >
                   <div className="min-w-0 flex-1">

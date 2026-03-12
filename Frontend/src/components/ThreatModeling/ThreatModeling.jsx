@@ -84,51 +84,51 @@ const NewModelModal = ({ open, onClose, onCreated }) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-          <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+      <div className="glass-modal w-full max-w-xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/30">
+          <h3 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
             <Shield className="w-5 h-5 text-indigo-500" /> New Threat Model
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <button onClick={onClose} className="text-[#475569] hover:text-[#0F172A]">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">{error}</div>
+            <div className="p-3 bg-red-50/60 border border-red-200/50 rounded-xl text-sm text-red-600">{error}</div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Application Name</label>
+            <label className="block text-sm font-medium text-[#475569] mb-1">Application Name</label>
             <input
               required
               value={form.app_name}
               onChange={(e) => setForm({ ...form, app_name: e.target.value })}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               placeholder="e.g. Traksha Dashboard"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-[#475569] mb-1">Description</label>
             <textarea
               required
               rows={3}
               value={form.app_description}
               onChange={(e) => setForm({ ...form, app_description: e.target.value })}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"
+              className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A] focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"
               placeholder="Describe the application, its purpose, and key functionality..."
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">App Type</label>
+              <label className="block text-sm font-medium text-[#475569] mb-1">App Type</label>
               <select
                 value={form.app_type}
                 onChange={(e) => setForm({ ...form, app_type: e.target.value })}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900"
+                className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A]"
               >
                 <option value="web">Web Application</option>
                 <option value="api">API / Backend</option>
@@ -139,11 +139,11 @@ const NewModelModal = ({ open, onClose, onCreated }) => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Data Sensitivity</label>
+              <label className="block text-sm font-medium text-[#475569] mb-1">Data Sensitivity</label>
               <select
                 value={form.data_sensitivity}
                 onChange={(e) => setForm({ ...form, data_sensitivity: e.target.value })}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900"
+                className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A]"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -154,31 +154,31 @@ const NewModelModal = ({ open, onClose, onCreated }) => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Auth Methods (comma-separated)</label>
+            <label className="block text-sm font-medium text-[#475569] mb-1">Auth Methods (comma-separated)</label>
             <input
               value={form.auth_methods}
               onChange={(e) => setForm({ ...form, auth_methods: e.target.value })}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               placeholder="e.g. JWT, OAuth2, API Keys"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Key Components (comma-separated)</label>
+            <label className="block text-sm font-medium text-[#475569] mb-1">Key Components (comma-separated)</label>
             <input
               value={form.components}
               onChange={(e) => setForm({ ...form, components: e.target.value })}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full px-4 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm text-[#0F172A] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               placeholder="e.g. REST API, PostgreSQL, React SPA, WebSocket"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+          <label className="flex items-center gap-2 text-sm text-[#475569] cursor-pointer">
             <input
               type="checkbox"
               checked={form.internet_facing}
               onChange={(e) => setForm({ ...form, internet_facing: e.target.checked })}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="rounded border-white/40 text-indigo-600 focus:ring-indigo-500"
             />
             Internet-facing application
           </label>
@@ -186,7 +186,7 @@ const NewModelModal = ({ open, onClose, onCreated }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
           >
             {loading ? (
               <>
@@ -233,13 +233,13 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
-          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+          className="p-2 hover:bg-white/60 rounded-xl text-[#475569] transition-all duration-200"
         >
           &larr;
         </button>
         <div className="flex-1">
-          <h2 className="text-2xl font-bold text-slate-900">{model.app_name}</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-bold text-[#0F172A]">{model.app_name}</h2>
+          <p className="text-sm text-[#475569]">
             {model.app_type} &middot; {model.data_sensitivity} sensitivity &middot; {threats.length} threats identified
           </p>
         </div>
@@ -274,25 +274,25 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
         {threats.map((threat, i) => (
           <div
             key={i}
-            className="bg-white border border-slate-200 rounded-xl p-4 hover:border-indigo-300 transition-colors"
+            className="glass-card p-4 hover:border-indigo-300 transition-all duration-200"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${STRIDE_COLORS[threat.stride_category] || 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${STRIDE_COLORS[threat.stride_category] || 'bg-white/50 text-[#475569]'}`}>
                     {threat.stride_category} &middot; {STRIDE_LABELS[threat.stride_category] || ''}
                   </span>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${SEVERITY_COLORS[threat.severity] || SEVERITY_COLORS.medium}`}>
                     {threat.severity}
                   </span>
                 </div>
-                <h4 className="text-sm font-semibold text-slate-900">{threat.title}</h4>
-                <p className="text-xs text-slate-500 mt-1">{threat.description}</p>
+                <h4 className="text-sm font-semibold text-[#0F172A]">{threat.title}</h4>
+                <p className="text-xs text-[#475569] mt-1">{threat.description}</p>
                 {threat.affected_component && (
-                  <p className="text-[11px] text-slate-400 mt-1">Component: {threat.affected_component}</p>
+                  <p className="text-[11px] text-[#475569] mt-1">Component: {threat.affected_component}</p>
                 )}
                 {threat.mitigation && (
-                  <div className="mt-2 p-2 bg-emerald-50 rounded-lg">
+                  <div className="mt-2 p-2 bg-emerald-50/60 rounded-lg">
                     <p className="text-xs text-emerald-700">
                       <span className="font-semibold">Mitigation:</span> {threat.mitigation}
                     </p>
@@ -302,7 +302,7 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
               <button
                 onClick={() => handleTree(threat)}
                 disabled={treeLoading}
-                className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-medium text-slate-600 transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-white/50 hover:bg-white/70 rounded-xl text-xs font-medium text-[#475569] transition-all duration-200 border border-white/40"
                 title="Generate Attack Tree"
               >
                 {treeLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <TreePine className="w-3 h-3" />}
@@ -315,28 +315,28 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
 
       {/* Attack Tree Result */}
       {attackTree && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+            <h3 className="font-semibold text-[#0F172A] flex items-center gap-2">
               <TreePine className="w-4 h-4 text-green-500" /> Attack Tree: {attackTree.threat}
             </h3>
-            <button onClick={() => setAttackTree(null)} className="text-slate-400 hover:text-slate-600">
+            <button onClick={() => setAttackTree(null)} className="text-[#475569] hover:text-[#0F172A]">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-sm text-slate-600 mb-3">Root goal: {attackTree.root_goal}</p>
+          <p className="text-sm text-[#475569] mb-3">Root goal: {attackTree.root_goal}</p>
           <div className="space-y-2">
             {(attackTree.nodes || []).map((node) => (
               <div
                 key={node.id}
-                className="flex items-start gap-2 pl-3 border-l-2 border-slate-200"
+                className="flex items-start gap-2 pl-3 border-l-2 border-white/40"
                 style={{ marginLeft: `${(parseInt(node.parent_id || '0') || 0) * 16 + 16}px` }}
               >
                 <span className="text-[10px] font-bold text-indigo-500 mt-0.5">{node.type}</span>
                 <div>
-                  <p className="text-sm font-medium text-slate-800">{node.label}</p>
-                  <p className="text-xs text-slate-500">{node.description}</p>
-                  <span className="text-[10px] text-slate-400">Difficulty: {node.difficulty}</span>
+                  <p className="text-sm font-medium text-[#0F172A]">{node.label}</p>
+                  <p className="text-xs text-[#475569]">{node.description}</p>
+                  <span className="text-[10px] text-[#475569]">Difficulty: {node.difficulty}</span>
                 </div>
               </div>
             ))}
@@ -346,29 +346,29 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
 
       {/* Mitigations Result */}
       {mitigations && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+            <h3 className="font-semibold text-[#0F172A] flex items-center gap-2">
               <Wrench className="w-4 h-4 text-emerald-500" /> Detailed Mitigations
             </h3>
-            <button onClick={() => setMitigations(null)} className="text-slate-400 hover:text-slate-600">
+            <button onClick={() => setMitigations(null)} className="text-[#475569] hover:text-[#0F172A]">
               <X className="w-4 h-4" />
             </button>
           </div>
           {(mitigations.mitigations || []).map((mit, i) => (
             <div key={i} className="mb-4 last:mb-0">
-              <h4 className="text-sm font-semibold text-slate-800 mb-1.5">{mit.threat_title}</h4>
+              <h4 className="text-sm font-semibold text-[#0F172A] mb-1.5">{mit.threat_title}</h4>
               <div className="space-y-1.5 ml-4">
                 {(mit.controls || []).map((ctrl, j) => (
                   <div key={j} className="flex items-start gap-2">
                     <ShieldCheck className="w-3 h-3 text-emerald-500 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-xs font-medium text-slate-700">{ctrl.name}</p>
-                      <p className="text-[11px] text-slate-500">{ctrl.description}</p>
+                      <p className="text-xs font-medium text-[#475569]">{ctrl.name}</p>
+                      <p className="text-[11px] text-[#475569]">{ctrl.description}</p>
                       <div className="flex gap-2 mt-0.5">
                         <span className={`text-[10px] px-1.5 py-0.5 rounded border ${SEVERITY_COLORS[ctrl.priority] || ''}`}>{ctrl.priority}</span>
-                        <span className="text-[10px] text-slate-400">Effort: {ctrl.effort}</span>
-                        <span className="text-[10px] text-slate-400">Type: {ctrl.type}</span>
+                        <span className="text-[10px] text-[#475569]">Effort: {ctrl.effort}</span>
+                        <span className="text-[10px] text-[#475569]">Type: {ctrl.type}</span>
                       </div>
                     </div>
                   </div>
@@ -377,11 +377,11 @@ const ThreatDetailView = ({ model, onBack, onGenerateTree, onGenerateMitigations
             </div>
           ))}
           {mitigations.general_recommendations && (
-            <div className="mt-4 pt-4 border-t border-slate-100">
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">General Recommendations</h4>
+            <div className="mt-4 pt-4 border-t border-white/30">
+              <h4 className="text-sm font-semibold text-[#475569] mb-2">General Recommendations</h4>
               <ul className="space-y-1">
                 {mitigations.general_recommendations.map((rec, i) => (
-                  <li key={i} className="text-xs text-slate-600 flex items-start gap-1.5">
+                  <li key={i} className="text-xs text-[#475569] flex items-start gap-1.5">
                     <span className="text-indigo-500 mt-0.5">&bull;</span> {rec}
                   </li>
                 ))}
@@ -503,12 +503,12 @@ const ThreatModeling = () => {
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Threat Modeling</h2>
-          <p className="text-slate-500 mt-1">AI-powered STRIDE threat analysis for your applications</p>
+          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Threat Modeling</h2>
+          <p className="text-[#475569] mt-1">AI-powered STRIDE threat analysis for your applications</p>
         </div>
         <button
           onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition-colors"
+          className="flex items-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.97] shadow-sm"
         >
           <Plus className="w-4 h-4" /> New Analysis
         </button>
@@ -530,39 +530,39 @@ const ThreatModeling = () => {
           <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
         </div>
       ) : models.length === 0 ? (
-        <div className="text-center py-16 bg-white border border-slate-200 rounded-2xl">
-          <Shield className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500 font-medium">No threat models yet</p>
-          <p className="text-sm text-slate-400 mt-1">Create your first STRIDE analysis to get started</p>
+        <div className="text-center py-16 glass-card">
+          <Shield className="w-12 h-12 text-[#475569]/30 mx-auto mb-3" />
+          <p className="text-[#475569] font-medium">No threat models yet</p>
+          <p className="text-sm text-[#475569]/70 mt-1">Create your first STRIDE analysis to get started</p>
         </div>
       ) : (
         <div className="space-y-3">
           {models.map((model) => (
             <div
               key={model.id}
-              className="bg-white border border-slate-200 rounded-xl p-4 hover:border-indigo-300 transition-colors group"
+              className="glass-card-hover p-4 group"
             >
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0 cursor-pointer" onClick={() => viewModel(model.id)}>
-                  <h3 className="text-sm font-semibold text-slate-900">{model.app_name}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{model.summary}</p>
+                  <h3 className="text-sm font-semibold text-[#0F172A]">{model.app_name}</h3>
+                  <p className="text-xs text-[#475569] mt-0.5 line-clamp-1">{model.summary}</p>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{model.app_type}</span>
-                    <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{model.data_sensitivity}</span>
-                    <span className="text-[10px] text-slate-400">{model.created_at ? new Date(model.created_at).toLocaleDateString() : ''}</span>
+                    <span className="text-[10px] bg-white/50 text-[#475569] px-2 py-0.5 rounded-full">{model.app_type}</span>
+                    <span className="text-[10px] bg-white/50 text-[#475569] px-2 py-0.5 rounded-full">{model.data_sensitivity}</span>
+                    <span className="text-[10px] text-[#475569]">{model.created_at ? new Date(model.created_at).toLocaleDateString() : ''}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => viewModel(model.id)}
-                    className="p-2 hover:bg-slate-100 rounded-lg text-slate-400"
+                    className="p-2 hover:bg-white/60 rounded-xl text-[#475569]"
                     title="View"
                   >
                     <Eye className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => deleteModel(model.id)}
-                    className="p-2 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-500"
+                    className="p-2 hover:bg-red-50/60 rounded-xl text-[#475569] hover:text-red-500"
                     title="Delete"
                   >
                     <Trash2 className="w-4 h-4" />

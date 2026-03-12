@@ -17,7 +17,7 @@ function ExpertiseGraph({ entries, grouped }) {
 
   if (devList.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
+      <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-white/40 p-12 text-center text-[#475569] text-sm">
         No expertise data to render. Sync from GitLab to populate the graph.
       </div>
     );
@@ -53,15 +53,15 @@ function ExpertiseGraph({ entries, grouped }) {
     .filter(e => e.from && e.to);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-white/40 overflow-hidden">
+      <div className="px-5 py-4 border-b border-white/30 flex items-center justify-between">
         <div>
-          <h3 className="font-bold text-slate-800 text-sm">Developer — File Expertise Graph</h3>
-          <p className="text-xs text-slate-400 mt-0.5">Hover a node to highlight its connections. Edge thickness reflects expertise score.</p>
+          <h3 className="font-bold text-[#0F172A] text-sm">Developer — File Expertise Graph</h3>
+          <p className="text-xs text-[#475569] mt-0.5">Hover a node to highlight its connections. Edge thickness reflects expertise score.</p>
         </div>
-        <div className="flex items-center gap-4 text-xs text-slate-400">
+        <div className="flex items-center gap-4 text-xs text-[#475569]">
           <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-indigo-500" />Developer</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded bg-slate-200 border border-slate-300" />File</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded bg-white/40 border border-white/40" />File</span>
         </div>
       </div>
       <div className="bg-slate-50" style={{ lineHeight: 0 }}>
@@ -213,22 +213,22 @@ const KnowledgeMap = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+        <h2 className="text-2xl font-extrabold text-[#0F172A] flex items-center gap-2">
           <Brain className="w-7 h-7 text-indigo-500" />
           Knowledge Map
         </h2>
         <div className="flex items-center gap-3">
-          <div className="flex gap-1 bg-slate-100 rounded-lg p-0.5">
-            <button onClick={() => setTab('obsidian')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'obsidian' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          <div className="flex gap-1 bg-white/40 backdrop-blur-sm rounded-lg p-0.5 border border-white/40">
+            <button onClick={() => setTab('obsidian')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-200 ${tab === 'obsidian' ? 'bg-white/80 text-violet-700 shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}`}>
               <Sparkles className="w-3 h-3 inline mr-1" />Obsidian
             </button>
-            <button onClick={() => setTab('graph')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'graph' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <button onClick={() => setTab('graph')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-200 ${tab === 'graph' ? 'bg-white/80 text-indigo-700 shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}`}>
               <Network className="w-3 h-3 inline mr-1" />Graph
             </button>
-            <button onClick={() => setTab('expertise')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'expertise' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <button onClick={() => setTab('expertise')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-200 ${tab === 'expertise' ? 'bg-white/80 text-indigo-700 shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}`}>
               <FileCode className="w-3 h-3 inline mr-1" />Expertise
             </button>
-            <button onClick={() => setTab('gitlab')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'gitlab' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <button onClick={() => setTab('gitlab')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-all duration-200 ${tab === 'gitlab' ? 'bg-white/80 text-orange-600 shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}`}>
               <Gitlab className="w-3 h-3 inline mr-1" />GitLab Risk
             </button>
           </div>
@@ -238,7 +238,7 @@ const KnowledgeMap = () => {
               placeholder="Filter by developer..."
               value={filterDev}
               onChange={(event) => setFilterDev(event.target.value)}
-              className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-72"
+              className="px-4 py-2 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-72"
             />
           )}
         </div>
@@ -255,12 +255,12 @@ const KnowledgeMap = () => {
       {tab === 'expertise' && (
         <>
           {Object.keys(grouped).length === 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center space-y-3">
-              <p className="text-sm text-slate-500">No expertise entries yet.</p>
+            <div className="glass-card p-8 text-center space-y-3">
+              <p className="text-sm text-[#475569]">No expertise entries yet.</p>
               <button
                 onClick={handleSync}
                 disabled={syncing}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
               >
                 {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 {syncing ? 'Syncing from GitLab…' : 'Sync from GitLab'}
@@ -272,20 +272,20 @@ const KnowledgeMap = () => {
             const tech = [...new Set(files.flatMap((item) => item.tech_stack || []))].join(', ');
 
             return (
-              <div key={developer} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
+              <div key={developer} className="glass-card overflow-hidden">
+                <div className="px-6 py-4 border-b border-white/30 bg-white/30 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm font-black">
                     {developer[0]}
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-800">{developer}</h3>
-                    <p className="text-xs text-slate-400">{files.length} files{tech ? ` - ${tech}` : ''}</p>
+                    <h3 className="font-bold text-[#0F172A]">{developer}</h3>
+                    <p className="text-xs text-[#475569]">{files.length} files{tech ? ` - ${tech}` : ''}</p>
                   </div>
                 </div>
 
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-slate-100">
+                    <tr className="text-[#475569] text-[10px] font-bold uppercase tracking-[0.2em] border-b border-white/30">
                       <th className="px-6 py-3">File</th>
                       <th className="px-6 py-3">Commits</th>
                       <th className="px-6 py-3">Expertise</th>
@@ -296,29 +296,29 @@ const KnowledgeMap = () => {
                     {files.slice(0, 10).map((file, index) => {
                       const score = file.expertise_score || 0;
                       return (
-                        <tr key={`${developer}-${index}`} className="hover:bg-slate-50 transition-colors">
+                        <tr key={`${developer}-${index}`} className="hover:bg-white/40 transition-all duration-200">
                           <td className="px-6 py-3">
-                            <div className="flex items-center gap-2 text-sm text-slate-700">
-                              <FileCode className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                            <div className="flex items-center gap-2 text-sm text-[#0F172A]">
+                              <FileCode className="w-4 h-4 text-[#475569] flex-shrink-0" />
                               <span className="truncate max-w-[250px]">{file.file_path}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-3 text-sm text-slate-600">
-                            {file.commit_count || <span className="text-slate-300">—</span>}
+                          <td className="px-6 py-3 text-sm text-[#475569]">
+                            {file.commit_count || <span className="text-[#475569]/40">—</span>}
                           </td>
                           <td className="px-6 py-3">
                             {score > 0 ? (
                               <div className="flex items-center gap-2">
-                                <div className="w-20 bg-slate-100 rounded-full h-2">
+                                <div className="w-20 bg-white/40 rounded-full h-2">
                                   <div
                                     className="bg-indigo-500 rounded-full h-2"
                                     style={{ width: `${Math.min(score * 100, 100)}%` }}
                                   />
                                 </div>
-                                <span className="text-xs text-slate-500">{(score * 100).toFixed(0)}%</span>
+                                <span className="text-xs text-[#475569]">{(score * 100).toFixed(0)}%</span>
                               </div>
                             ) : (
-                              <span className="text-slate-300 text-xs">—</span>
+                              <span className="text-[#475569]/40 text-xs">—</span>
                             )}
                           </td>
                           <td className="px-6 py-3">
@@ -334,7 +334,7 @@ const KnowledgeMap = () => {
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-slate-300 text-xs">—</span>
+                              <span className="text-[#475569]/40 text-xs">—</span>
                             )}
                           </td>
                         </tr>
@@ -357,14 +357,14 @@ const KnowledgeMap = () => {
           <div className="space-y-6">
             {/* ML Risk Profiles */}
             <div>
-              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
+              <h3 className="text-lg font-bold text-[#0F172A] flex items-center gap-2 mb-4">
                 <Shield className="w-5 h-5 text-indigo-500" />
                 Developer Risk Profiles
-                <span className="text-xs font-normal text-slate-400 ml-2">ML-predicted from recent GitLab MRs</span>
+                <span className="text-xs font-normal text-[#475569] ml-2">ML-predicted from recent GitLab MRs</span>
               </h3>
 
               {(!gitlabStats?.profiles || gitlabStats.profiles.length === 0) ? (
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-sm text-slate-500 text-center">
+                <div className="glass-card p-8 text-sm text-[#475569] text-center">
                   <Gitlab className="w-8 h-8 mx-auto mb-2 opacity-40" />
                   No GitLab risk profiles available. Ensure team members have GitLab usernames set.
                 </div>
@@ -374,14 +374,14 @@ const KnowledgeMap = () => {
                     const risk = profile.risk_level || 'low';
                     const colors = RISK_COLORS[risk] || RISK_COLORS.low;
                     return (
-                      <div key={profile.gitlab_username} className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${colors.border}`}>
+                      <div key={profile.gitlab_username} className={`bg-white/60 backdrop-blur-md rounded-2xl border shadow-sm overflow-hidden ${colors.border}`}>
                         <div className="px-5 py-4 flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-black">
+                          <div className="w-10 h-10 rounded-full bg-white/40 text-[#475569] flex items-center justify-center text-sm font-black">
                             {(profile.full_name || profile.gitlab_username)[0].toUpperCase()}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-slate-800 truncate">{profile.full_name || profile.gitlab_username}</h4>
-                            <p className="text-[10px] text-slate-400">@{profile.gitlab_username} · {profile.open_mr_count || 0} open MRs</p>
+                            <h4 className="font-bold text-[#0F172A] truncate">{profile.full_name || profile.gitlab_username}</h4>
+                            <p className="text-[10px] text-[#475569]">@{profile.gitlab_username} · {profile.open_mr_count || 0} open MRs</p>
                           </div>
                           <div className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${colors.bg} ${colors.text}`}>
                             {risk === 'high' && <AlertTriangle className="w-3 h-3 inline mr-0.5" />}
@@ -390,14 +390,14 @@ const KnowledgeMap = () => {
                         </div>
                         <div className="px-5 pb-4">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] text-slate-400">Avg Risk</span>
-                            <span className="text-xs font-bold text-slate-600">{((profile.avg_risk || 0) * 100).toFixed(0)}%</span>
+                            <span className="text-[10px] text-[#475569]">Avg Risk</span>
+                            <span className="text-xs font-bold text-[#0F172A]">{((profile.avg_risk || 0) * 100).toFixed(0)}%</span>
                           </div>
-                          <div className="w-full bg-slate-100 rounded-full h-2">
+                          <div className="w-full bg-white/40 rounded-full h-2">
                             <div className={`${colors.bar} rounded-full h-2 transition-all`} style={{ width: `${Math.min((profile.avg_risk || 0) * 100, 100)}%` }} />
                           </div>
                           {profile.max_risk > 0 && (
-                            <p className="text-[9px] text-slate-400 mt-1">Max risk: {(profile.max_risk * 100).toFixed(0)}%</p>
+                            <p className="text-[9px] text-[#475569] mt-1">Max risk: {(profile.max_risk * 100).toFixed(0)}%</p>
                           )}
                         </div>
                       </div>
@@ -410,15 +410,15 @@ const KnowledgeMap = () => {
             {/* Project Stats */}
             {gitlabStats?.project_stats?.length > 0 && (
               <div>
-                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
+                <h3 className="text-lg font-bold text-[#0F172A] flex items-center gap-2 mb-4">
                   <Code2 className="w-5 h-5 text-orange-500" />
                   Project Overview
                 </h3>
                 <div className="grid gap-4 md:grid-cols-2">
                   {gitlabStats.project_stats.map((proj) => (
-                    <div key={proj.project_id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div key={proj.project_id} className="glass-card p-5">
                       <div className="flex items-center justify-between mb-3">
-                        <h4 className="font-bold text-slate-800">{proj.project_name}</h4>
+                        <h4 className="font-bold text-[#0F172A]">{proj.project_name}</h4>
                         {proj.web_url && (
                           <a href={proj.web_url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-orange-600 hover:text-orange-800">
                             GitLab &rarr;
@@ -428,7 +428,7 @@ const KnowledgeMap = () => {
                       {/* Languages */}
                       {proj.languages && Object.keys(proj.languages).length > 0 && (
                         <div className="mb-3">
-                          <p className="text-[10px] text-slate-400 font-bold uppercase mb-1.5">Languages</p>
+                          <p className="text-[10px] text-[#475569] font-bold uppercase mb-1.5">Languages</p>
                           <div className="flex gap-1.5 flex-wrap">
                             {Object.entries(proj.languages).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([lang, pct]) => (
                               <span key={lang} className="text-[9px] bg-orange-50 text-orange-600 px-2 py-0.5 rounded font-medium">
@@ -441,14 +441,14 @@ const KnowledgeMap = () => {
                       {/* Contributors */}
                       {proj.contributors?.length > 0 && (
                         <div>
-                          <p className="text-[10px] text-slate-400 font-bold uppercase mb-1.5 flex items-center gap-1">
+                          <p className="text-[10px] text-[#475569] font-bold uppercase mb-1.5 flex items-center gap-1">
                             <Users className="w-3 h-3" /> Contributors
                           </p>
                           <div className="space-y-1">
                             {proj.contributors.slice(0, 5).map((c, i) => (
                               <div key={i} className="flex items-center justify-between text-xs">
-                                <span className="text-slate-700">{c.name}</span>
-                                <span className="text-slate-400">{c.commits} commits</span>
+                                <span className="text-[#0F172A]">{c.name}</span>
+                                <span className="text-[#475569]">{c.commits} commits</span>
                               </div>
                             ))}
                           </div>

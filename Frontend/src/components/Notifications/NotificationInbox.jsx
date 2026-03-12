@@ -72,7 +72,7 @@ const NotificationInbox = () => {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="relative p-2 rounded-lg hover:bg-slate-100 transition-colors">
+      <button onClick={() => setOpen(!open)} className="relative p-2 rounded-xl hover:bg-white/60 transition-all duration-200">
         <Bell className="w-5 h-5 text-slate-600" />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
@@ -82,8 +82,8 @@ const NotificationInbox = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <div className="absolute right-0 top-12 w-96 glass-modal z-50 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/30">
             <h3 className="font-semibold text-slate-800 text-sm">Notifications</h3>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (

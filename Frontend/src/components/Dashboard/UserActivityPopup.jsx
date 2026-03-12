@@ -40,7 +40,7 @@ const UserActivityPopup = ({ username, onClose, anchorRect }) => {
   return (
     <div className="fixed inset-0 z-[100]" onClick={onClose}>
       <div
-        className="absolute bg-white rounded-2xl shadow-2xl border border-slate-200 w-[420px] max-h-[480px] flex flex-col"
+        className="absolute glass-modal w-[420px] max-h-[480px] flex flex-col"
         style={{
           top: anchorRect ? Math.min(anchorRect.bottom + 8, window.innerHeight - 500) : '50%',
           left: anchorRect ? Math.min(anchorRect.left, window.innerWidth - 440) : '50%',
@@ -49,23 +49,23 @@ const UserActivityPopup = ({ username, onClose, anchorRect }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+        <div className="px-5 py-3 border-b border-white/30 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center">
               <User className="w-4 h-4 text-white" />
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-800">{username}</p>
-              <p className="text-[10px] text-slate-400">Recent Activity</p>
+              <p className="text-sm font-bold text-[#0F172A]">{username}</p>
+              <p className="text-[10px] text-[#475569]">Recent Activity</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+          <button onClick={onClose} className="text-[#475569] hover:text-[#0F172A] p-1 rounded-lg hover:bg-white/60 transition-all duration-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-slate-100 px-3 flex-shrink-0">
+        <div className="flex border-b border-white/30 px-3 flex-shrink-0">
           {TAB_CONFIG.map(({ key, label, icon: Icon, color }) => (
             <button
               key={key}
@@ -94,11 +94,11 @@ const UserActivityPopup = ({ username, onClose, anchorRect }) => {
               <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
             </div>
           ) : items.length === 0 ? (
-            <div className="text-center py-10 text-sm text-slate-400">
+            <div className="text-center py-10 text-sm text-[#475569]">
               No {activeTab.replace('_', ' ')} found
             </div>
           ) : (
-            <div className="divide-y divide-slate-50">
+            <div className="divide-y divide-white/30">
               {items.map((item, i) => (
                 <ActivityRow key={item.id || i} item={item} tab={activeTab} />
               ))}
@@ -115,15 +115,15 @@ const ActivityRow = ({ item, tab }) => {
   const time = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : '';
 
   return (
-    <div className="px-4 py-2.5 hover:bg-slate-50 transition-colors group">
+    <div className="px-4 py-2.5 hover:bg-white/60 transition-all duration-200 group">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-slate-700 truncate leading-snug">
+          <p className="text-xs font-medium text-[#0F172A] truncate leading-snug">
             {tab === 'commits' ? item.message : item.title}
           </p>
           <div className="flex items-center gap-2 mt-0.5">
             {item.repo && (
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 truncate max-w-[140px]">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/50 text-[#475569] truncate max-w-[140px]">
                 {item.repo}
               </span>
             )}
@@ -153,11 +153,11 @@ const ActivityRow = ({ item, tab }) => {
               }`}>{item.state}</span>
             )}
             {tab === 'issues' && item.labels?.length > 0 && (
-              <span className="text-[10px] text-slate-400 truncate max-w-[100px]">
+              <span className="text-[10px] text-[#475569] truncate max-w-[100px]">
                 {item.labels.slice(0, 2).join(', ')}
               </span>
             )}
-            {time && <span className="text-[10px] text-slate-300 ml-auto flex-shrink-0">{time}</span>}
+            {time && <span className="text-[10px] text-[#475569]/50 ml-auto flex-shrink-0">{time}</span>}
           </div>
         </div>
         {item.url && (

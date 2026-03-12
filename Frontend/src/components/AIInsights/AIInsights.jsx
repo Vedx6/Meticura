@@ -83,7 +83,7 @@ const AIInsights = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+          <h2 className="text-2xl font-extrabold text-[#0F172A] flex items-center gap-2">
             <Brain className="w-7 h-7 text-indigo-500" />
             AI Insights
           </h2>
@@ -94,7 +94,7 @@ const AIInsights = () => {
         <button
           onClick={handleGenerate}
           disabled={generating}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-medium transition-all duration-200 disabled:opacity-50 active:scale-[0.97]"
         >
           {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           Generate New Insights
@@ -102,7 +102,7 @@ const AIInsights = () => {
       </div>
 
       {insights.length === 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-12 text-center">
+        <div className="glass-card p-12 text-center">
           <Lightbulb className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p className="text-slate-500 text-sm">
             No insights yet. Click &ldquo;Generate New Insights&rdquo; to analyze your project data with AI.
@@ -118,7 +118,7 @@ const AIInsights = () => {
           return (
             <div
               key={insight.id}
-              className={`rounded-2xl border ${config.border} ${config.bg} p-5 transition-all hover:shadow-md`}
+              className={`rounded-2xl border ${config.border} ${config.bg} p-5 transition-all duration-200 hover:shadow-md hover:scale-[1.01] backdrop-blur-sm`}
             >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">

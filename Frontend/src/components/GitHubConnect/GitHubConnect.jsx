@@ -93,31 +93,31 @@ const GitHubConnect = () => {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">
           GitHub Integration
         </h2>
-        <p className="text-slate-500 mt-1 text-lg">
+        <p className="text-[#475569] mt-1 text-lg">
           Connect any GitHub repository and get AI-powered insights
         </p>
       </header>
 
       {/* Search Form */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
+      <div className="glass-card p-6">
         <form onSubmit={handleSearch} className="flex gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#475569]" />
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter GitHub username..."
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900"
+              className="w-full pl-12 pr-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-[#0F172A]"
             />
           </div>
           <button
             type="submit"
             disabled={loading || !username.trim()}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-semibold rounded-xl transition-colors flex items-center gap-2"
+            className="px-6 py-3 bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-300 text-white font-semibold rounded-xl transition-all duration-200 active:scale-[0.97] flex items-center gap-2 shadow-sm"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Github className="w-5 h-5" />}
             Search
@@ -126,7 +126,7 @@ const GitHubConnect = () => {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3 text-red-600">
+        <div className="bg-red-50/60 backdrop-blur-sm border border-red-200/50 rounded-xl p-4 flex items-center gap-3 text-red-600">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           {error}
         </div>
@@ -134,7 +134,7 @@ const GitHubConnect = () => {
 
       {/* User Profile */}
       {userData && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <div className="glass-card p-6">
           <div className="flex items-center gap-4">
             <img
               src={userData.avatar_url}
@@ -175,10 +175,10 @@ const GitHubConnect = () => {
             <div
               key={repo.id}
               onClick={() => handleRepoSelect(repo)}
-              className={`bg-white border rounded-xl p-5 cursor-pointer transition-all hover:shadow-lg hover:border-indigo-300 ${
+              className={`bg-white/60 backdrop-blur-md border rounded-xl p-5 cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] hover:border-indigo-300 ${
                 selectedRepo?.id === repo.id
                   ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-                  : 'border-slate-200'
+                  : 'border-white/40'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -214,8 +214,8 @@ const GitHubConnect = () => {
 
       {/* Repository Summary with AI */}
       {selectedRepo && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="border-b border-slate-200 px-6 py-4">
+        <div className="glass-card overflow-hidden">
+          <div className="border-b border-white/30 px-6 py-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-bold text-slate-900">{selectedRepo.full_name}</h3>
@@ -225,7 +225,7 @@ const GitHubConnect = () => {
                 href={selectedRepo.html_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-white/60 hover:bg-white/80 text-[#475569] rounded-xl text-sm font-medium transition-all duration-200 flex items-center gap-2 border border-white/40"
               >
                 <ExternalLink className="w-4 h-4" />
                 Open in GitHub
@@ -252,40 +252,40 @@ const GitHubConnect = () => {
                       {repoSummary.metrics?.total_prs || 0}
                     </p>
                   </div>
-                  <div className="bg-slate-50 rounded-xl p-4">
-                    <div className="flex items-center gap-2 text-slate-500 mb-1">
+                  <div className="bg-white/40 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+                    <div className="flex items-center gap-2 text-[#475569] mb-1">
                       <GitCommit className="w-4 h-4" />
                       <span className="text-xs">Recent Commits</span>
                     </div>
-                    <p className="text-2xl font-bold text-slate-900">
+                    <p className="text-2xl font-bold text-[#0F172A]">
                       {repoSummary.metrics?.recent_commits_count || 0}
                     </p>
                   </div>
-                  <div className="bg-slate-50 rounded-xl p-4">
-                    <div className="flex items-center gap-2 text-slate-500 mb-1">
+                  <div className="bg-white/40 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+                    <div className="flex items-center gap-2 text-[#475569] mb-1">
                       <AlertCircle className="w-4 h-4" />
                       <span className="text-xs">Issues</span>
                     </div>
-                    <p className="text-2xl font-bold text-slate-900">
+                    <p className="text-2xl font-bold text-[#0F172A]">
                       {repoSummary.metrics?.open_issues_count || 0}
                     </p>
                   </div>
-                  <div className="bg-slate-50 rounded-xl p-4">
-                    <div className="flex items-center gap-2 text-slate-500 mb-1">
+                  <div className="bg-white/40 backdrop-blur-sm rounded-xl p-4 border border-white/30">
+                    <div className="flex items-center gap-2 text-[#475569] mb-1">
                       <Users className="w-4 h-4" />
                       <span className="text-xs">Contributors</span>
                     </div>
-                    <p className="text-2xl font-bold text-slate-900">
+                    <p className="text-2xl font-bold text-[#0F172A]">
                       {repoSummary.metrics?.contributors_count || 0}
                     </p>
                   </div>
                 </div>
 
                 {/* AI Summary */}
-                <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-6 border border-indigo-200">
+                <div className="bg-gradient-to-br from-indigo-50/60 to-purple-50/60 backdrop-blur-sm rounded-xl p-6 border border-indigo-200/50">
                   <div className="flex items-center gap-2 mb-4">
                     <Sparkles className="w-5 h-5 text-indigo-600" />
-                    <h4 className="font-bold text-slate-900">AI Analysis</h4>
+                    <h4 className="font-bold text-[#0F172A]">AI Analysis</h4>
                   </div>
                   <div className="prose max-w-none">
                     <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
@@ -307,7 +307,7 @@ const GitHubConnect = () => {
                           {repoSummary.recent_activity.commits.slice(0, 5).map((commit, idx) => (
                             <div
                               key={idx}
-                              className="bg-slate-50 rounded-lg p-3 flex items-start gap-3"
+                              className="bg-white/40 backdrop-blur-sm rounded-xl p-3 flex items-start gap-3 border border-white/30"
                             >
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-slate-900 truncate">
@@ -336,7 +336,7 @@ const GitHubConnect = () => {
                               href={pr.html_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="block bg-slate-50 rounded-lg p-3 hover:bg-slate-100 transition-colors"
+                              className="block bg-white/40 backdrop-blur-sm rounded-xl p-3 hover:bg-white/60 transition-all duration-200 border border-white/30"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex-1 min-w-0">
@@ -369,7 +369,7 @@ const GitHubConnect = () => {
 
       {/* Empty State */}
       {!userData && !loading && !error && (
-        <div className="text-center py-16 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+        <div className="text-center py-16 bg-white/40 backdrop-blur-md rounded-2xl border-2 border-dashed border-white/40">
           <Github className="w-16 h-16 mx-auto text-slate-300 mb-4" />
           <h3 className="text-xl font-bold text-slate-900 mb-2">
             Connect GitHub Repository

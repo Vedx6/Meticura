@@ -28,8 +28,8 @@ const RiskHistory = () => {
 
   if (loading || history.length === 0) {
     return (
-      <div className="mt-4 bg-white rounded-2xl border border-slate-200 p-6">
-        <p className="text-sm text-slate-400 text-center">
+      <div className="mt-4 glass-card p-6">
+        <p className="text-sm text-[#475569] text-center">
           {loading ? 'Loading history...' : 'No risk history data yet'}
         </p>
       </div>
@@ -37,8 +37,8 @@ const RiskHistory = () => {
   }
 
   return (
-    <div className="mt-4 bg-white rounded-2xl border border-slate-200 p-6">
-      <h4 className="text-sm font-bold text-slate-700 mb-4">Risk Score Timeline</h4>
+    <div className="mt-4 glass-card p-6">
+      <h4 className="text-sm font-bold text-[#0F172A] mb-4">Risk Score Timeline</h4>
       <ResponsiveContainer width="100%" height={200}>
         <LineChart data={history}>
           <XAxis dataKey="time" tick={{ fontSize: 10 }} />
@@ -50,9 +50,9 @@ const RiskHistory = () => {
               }
               const data = payload[0].payload;
               return (
-                <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-lg text-xs">
+                <div className="bg-white/60 backdrop-blur-md border border-white/40 rounded-lg p-3 shadow-lg text-xs">
                   <p className="font-bold">{data.risk_level} - Score: {data.risk_score}</p>
-                  <p className="text-slate-500">{data.time}</p>
+                  <p className="text-[#475569]">{data.time}</p>
                 </div>
               );
             }}

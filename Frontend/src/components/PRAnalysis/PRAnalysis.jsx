@@ -101,8 +101,8 @@ const PRAnalysis = () => {
             <GitPullRequest className="w-6 h-6 text-indigo-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">PR Priority Analysis</h1>
-            <p className="text-sm text-slate-500">ML-powered priority scoring and reallocation recommendations</p>
+            <h1 className="text-2xl font-bold text-[#0F172A]">PR Priority Analysis</h1>
+            <p className="text-sm text-[#475569]">ML-powered priority scoring and reallocation recommendations</p>
           </div>
         </div>
 
@@ -110,14 +110,14 @@ const PRAnalysis = () => {
           <button
             onClick={handleScoreAll}
             disabled={scoring}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-500 text-white text-sm font-medium rounded-xl hover:bg-indigo-600 active:scale-[0.97] disabled:opacity-50 transition-all duration-200 shadow-sm"
           >
             <Zap className={`w-4 h-4 ${scoring ? 'animate-pulse' : ''}`} />
             {scoring ? 'Scoring...' : 'Score All PRs'}
           </button>
           <button
             onClick={fetchAll}
-            className="p-2 hover:bg-slate-100 rounded-xl transition-colors text-slate-400"
+            className="p-2 hover:bg-white/60 rounded-xl transition-all duration-200 text-[#475569]"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>

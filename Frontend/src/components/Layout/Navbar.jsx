@@ -14,31 +14,31 @@ const Navbar = ({ onConnectGitlab }) => {
   };
 
   return (
-    <nav className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-50">
+    <nav className="glass-nav px-6 py-4 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="bg-indigo-600 p-2 rounded-lg">
+          <div className="bg-indigo-500 p-2 rounded-xl shadow-sm">
             <TrendingUp className="text-white w-6 h-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-800">Traksha Intelligence</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">Traksha Intelligence</h1>
         </div>
         <div className="flex items-center gap-4">
           <button
             onClick={onConnectGitlab}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-white/60 hover:bg-white/80 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 border border-white/40"
           >
             <Gitlab className="w-4 h-4" />
             Connect GitLab
           </button>
           <NotificationInbox />
           {user && (
-            <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+            <span className="text-sm font-medium text-[#475569] bg-white/60 px-3 py-1 rounded-full border border-white/40">
               {user.email}
             </span>
           )}
           <button
             onClick={handleLogout}
-            className="p-2 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-500 transition-colors"
+            className="p-2 hover:bg-red-50/60 rounded-xl text-slate-400 hover:text-red-500 transition-all duration-200"
             title="Logout"
           >
             <LogOut className="w-4 h-4" />

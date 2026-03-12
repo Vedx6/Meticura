@@ -17,13 +17,13 @@ const BottleneckChart = ({ queue }) => {
   }, [queue]);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-        <h4 className="text-sm font-bold text-slate-800">Reviewer Bottlenecks</h4>
+    <div className="glass-card overflow-hidden">
+      <div className="px-6 py-4 border-b border-white/30 bg-white/30">
+        <h4 className="text-sm font-bold text-[#0F172A]">Reviewer Bottlenecks</h4>
       </div>
       <div className="p-4 h-56">
         {data.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-xs text-slate-400">No reviewer data</div>
+          <div className="flex items-center justify-center h-full text-xs text-[#475569]">No reviewer data</div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ left: 60 }}>

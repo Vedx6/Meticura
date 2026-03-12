@@ -35,32 +35,32 @@ const ReallocationCard = ({ suggestion, onRefresh }) => {
   };
 
   return (
-    <div className="px-4 py-3 hover:bg-slate-50 transition-colors">
+    <div className="px-4 py-3 hover:bg-white/60 transition-all duration-200">
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-2">
           <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${TYPE_COLORS[type] || 'bg-slate-100 text-slate-600'}`}>
             {TYPE_LABELS[type] || type}
           </span>
-          <span className="text-xs text-slate-400 font-mono">#{suggestion.pr_number}</span>
+          <span className="text-xs text-[#475569] font-mono">#{suggestion.pr_number}</span>
         </div>
-        <span className="text-[10px] text-slate-400">
+        <span className="text-[10px] text-[#475569]">
           {suggestion.confidence != null ? `${(suggestion.confidence * 100).toFixed(0)}%` : ''}
         </span>
       </div>
 
-      <p className="text-xs text-slate-600 mb-1">{suggestion.reason}</p>
+      <p className="text-xs text-[#475569] mb-1">{suggestion.reason}</p>
 
       {suggestion.ai_explanation && (
-        <p className="text-[11px] text-slate-400 italic mb-2">{suggestion.ai_explanation}</p>
+        <p className="text-[11px] text-[#475569]/70 italic mb-2">{suggestion.ai_explanation}</p>
       )}
 
       {suggestion.current_assignee && (
-        <div className="flex items-center gap-2 text-[11px] text-slate-500 mb-2">
+        <div className="flex items-center gap-2 text-[11px] text-[#475569] mb-2">
           <UserMinus className="w-3 h-3" />
           <span>{suggestion.current_assignee}</span>
           {suggestion.suggested_assignee && (
             <>
-              <span className="text-slate-300">&rarr;</span>
+              <span className="text-[#475569]/50">&rarr;</span>
               <span className="font-medium text-indigo-600">{suggestion.suggested_assignee}</span>
             </>
           )}
@@ -76,7 +76,7 @@ const ReallocationCard = ({ suggestion, onRefresh }) => {
         </button>
         <button
           onClick={handleDismiss}
-          className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium bg-slate-50 text-slate-500 rounded-lg hover:bg-slate-100 transition-colors"
+          className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-medium bg-white/50 text-[#475569] rounded-lg hover:bg-white/70 transition-all duration-200"
         >
           <X className="w-3 h-3" /> Dismiss
         </button>

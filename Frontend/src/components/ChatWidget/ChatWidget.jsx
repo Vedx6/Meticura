@@ -107,8 +107,8 @@ const ChatWidget = () => {
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[700px]">
-      <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+    <div className="glass-card overflow-hidden flex flex-col h-[700px]">
+      <div className="px-6 py-4 border-b border-white/30 bg-white/40 flex items-center justify-between">
         <h3 className="font-bold text-slate-800 flex items-center gap-2">
           <MessageSquare className="w-5 h-5 text-indigo-500" />
           Traksha AI Assistant
@@ -167,7 +167,7 @@ const ChatWidget = () => {
 
       <ProactiveSuggestion />
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/20">
+      <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-white/20">
         {messages.length === 0 && (
           <div className="text-center py-10 opacity-50">
             <MessageSquare className="w-12 h-12 mx-auto mb-2 text-slate-300" />
@@ -180,8 +180,8 @@ const ChatWidget = () => {
             <div
               className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                 message.role === 'user'
-                  ? 'bg-indigo-600 text-white rounded-tr-none'
-                  : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none shadow-sm'
+                  ? 'bg-indigo-500 text-white rounded-tr-none'
+                  : 'bg-white/70 border border-white/40 text-slate-800 rounded-tl-none shadow-sm'
               }`}
             >
               {message.content}

@@ -159,11 +159,11 @@ const OnboardingPage = () => {
 
   // ── render ──────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="glass-modal w-full max-w-2xl overflow-hidden">
 
         {/* Header */}
-        <div className="px-8 py-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white">
+        <div className="px-8 py-6 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white">
           <div className="flex items-center gap-3 mb-4">
             <div className="bg-white/20 p-2 rounded-lg">
               <TrendingUp className="w-6 h-6" />
@@ -207,33 +207,33 @@ const OnboardingPage = () => {
           {step === 'choose' && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Get Started</h2>
-                <p className="text-sm text-slate-500">Create a new organization or join an existing one.</p>
+                <h2 className="text-xl font-bold text-[#0F172A] mb-1">Get Started</h2>
+                <p className="text-sm text-[#475569]">Create a new organization or join an existing one.</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   onClick={() => { setPath('create'); setStep('create-org'); }}
-                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-left"
+                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-white/40 hover:border-indigo-500 hover:bg-indigo-50/60 transition-all text-left"
                 >
                   <div className="w-14 h-14 rounded-2xl bg-indigo-100 group-hover:bg-indigo-200 flex items-center justify-center transition-colors">
                     <Building2 className="w-7 h-7 text-indigo-600" />
                   </div>
                   <div>
-                    <p className="font-bold text-slate-800 text-center">Create Organization</p>
-                    <p className="text-xs text-slate-500 text-center mt-1">Set up your team workspace and become admin</p>
+                    <p className="font-bold text-[#0F172A] text-center">Create Organization</p>
+                    <p className="text-xs text-[#475569] text-center mt-1">Set up your team workspace and become admin</p>
                   </div>
                 </button>
 
                 <button
                   onClick={() => { setPath('join'); setStep('join'); }}
-                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition-all text-left"
+                  className="group flex flex-col items-center gap-4 p-6 rounded-2xl border-2 border-white/40 hover:border-emerald-500 hover:bg-emerald-50/60 transition-all text-left"
                 >
                   <div className="w-14 h-14 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition-colors">
                     <LogIn className="w-7 h-7 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="font-bold text-slate-800 text-center">Join Organization</p>
-                    <p className="text-xs text-slate-500 text-center mt-1">Enter a slug if your admin added you</p>
+                    <p className="font-bold text-[#0F172A] text-center">Join Organization</p>
+                    <p className="text-xs text-[#475569] text-center mt-1">Enter a slug if your admin added you</p>
                   </div>
                 </button>
               </div>
@@ -244,18 +244,18 @@ const OnboardingPage = () => {
           {step === 'join' && !joinDenied && (
             <form onSubmit={handleJoinOrg} className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Join Your Organization</h2>
-                <p className="text-sm text-slate-500">Ask your admin for the organization slug (found in settings).</p>
+                <h2 className="text-xl font-bold text-[#0F172A] mb-1">Join Your Organization</h2>
+                <p className="text-sm text-[#475569]">Ask your admin for the organization slug (found in settings).</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Organization Slug *</label>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Organization Slug *</label>
                 <input
                   type="text"
                   value={joinSlug}
                   onChange={(e) => setJoinSlug(e.target.value)}
                   placeholder="e.g., acme-engineering"
                   required
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div className="flex gap-3">
@@ -279,14 +279,14 @@ const OnboardingPage = () => {
                 <ShieldAlert className="w-10 h-10 text-red-500" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h2>
-                <p className="text-slate-500 text-sm">
-                  You are not a member of <strong className="text-slate-700">{joinSlug}</strong>.<br />
+                <h2 className="text-2xl font-bold text-[#0F172A] mb-2">Access Denied</h2>
+                <p className="text-[#475569] text-sm">
+                  You are not a member of <strong className="text-[#0F172A]">{joinSlug}</strong>.<br />
                   Ask your organization admin to add your email first, then try again.
                 </p>
               </div>
               <button onClick={() => { setJoinDenied(false); setJoinSlug(''); clearError(); }}
-                className="px-6 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                className="px-6 py-2.5 border border-white/40 text-[#0F172A] rounded-xl text-sm font-medium hover:bg-white/60 transition-all duration-200">
                 Try Again
               </button>
             </div>
@@ -296,33 +296,33 @@ const OnboardingPage = () => {
           {step === 'create-org' && (
             <form onSubmit={handleCreateOrg} className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Create Your Organization</h2>
-                <p className="text-sm text-slate-500">This is your team workspace. You will be the admin.</p>
+                <h2 className="text-xl font-bold text-[#0F172A] mb-1">Create Your Organization</h2>
+                <p className="text-sm text-[#475569]">This is your team workspace. You will be the admin.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Organization Name *</label>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Organization Name *</label>
                 <input type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)}
                   placeholder="e.g., Acme Engineering" required
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  GitLab Group <span className="text-slate-400 font-normal ml-1">(optional — add now or later)</span>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                  GitLab Group <span className="text-[#475569] font-normal ml-1">(optional — add now or later)</span>
                 </label>
                 <div className="relative">
-                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-[#475569]" />
                   <input type="text" value={gitlabOrg} onChange={(e) => setGitlabOrg(e.target.value)}
                     placeholder="gitlab-group-name"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="w-full pl-10 pr-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
               <div className="flex gap-3">
                 <button type="button" onClick={() => { setPath(null); setStep('choose'); setError(''); }}
-                  className="px-4 py-3 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                  className="px-4 py-3 border border-white/40 text-[#475569] rounded-xl text-sm font-medium hover:bg-white/60 transition-all duration-200">
                   Back
                 </button>
                 <button type="submit" disabled={loading || !orgName.trim()}
-                  className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  className="flex-1 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
                   Create &amp; Continue
                 </button>
@@ -334,8 +334,8 @@ const OnboardingPage = () => {
           {step === 'connect-gitlab' && (
             <form onSubmit={handleSaveGitlabGroup} className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Connect GitLab</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-xl font-bold text-[#0F172A] mb-1">Connect GitLab</h2>
+                <p className="text-sm text-[#475569]">
                   Traksha fetches commits, MRs, and pipeline data directly from the GitLab API — no webhook setup required.
                 </p>
               </div>
@@ -359,56 +359,56 @@ const OnboardingPage = () => {
 
               {/* GitLab group input */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
                   GitLab Group or Username *
-                  <span className="text-slate-400 font-normal ml-1 text-xs">— the namespace that owns your projects</span>
+                  <span className="text-[#475569] font-normal ml-1 text-xs">— the namespace that owns your projects</span>
                 </label>
                 <div className="relative">
-                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+                  <Gitlab className="absolute left-3 top-3.5 w-4 h-4 text-[#475569]" />
                   <input
                     type="text"
                     value={gitlabOrgInput || gitlabOrg}
                     onChange={(e) => setGitlabOrgInput(e.target.value)}
                     placeholder="e.g., my-company  or  john-doe"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-10 pr-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5">
+                <p className="text-xs text-[#475569] mt-1.5">
                   Found in your GitLab URL: <span className="font-mono">gitlab.com/<strong>your-group</strong>/project</span>
                 </p>
               </div>
 
               {/* GitLab instance URL (self-hosted) */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  Specific Repository <span className="text-slate-400 font-normal ml-1 text-xs">— optional, for single-repo or public repos without a token</span>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                  Specific Repository <span className="text-[#475569] font-normal ml-1 text-xs">— optional, for single-repo or public repos without a token</span>
                 </label>
                 <input
                   type="text"
                   value={gitlabProjectInput}
                   onChange={(e) => setGitlabProjectInput(e.target.value)}
                   placeholder="e.g., my-app  or  my-group/my-app"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-xs text-slate-400 mt-1.5">
+                <p className="text-xs text-[#475569] mt-1.5">
                   If you only want to track one repo, enter its name here. Public repos work without a GitLab token.
                 </p>
               </div>
 
               {/* GitLab instance URL (self-hosted) */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
                   GitLab Instance URL
-                  <span className="text-slate-400 font-normal ml-1 text-xs">— leave blank for public gitlab.com</span>
+                  <span className="text-[#475569] font-normal ml-1 text-xs">— leave blank for public gitlab.com</span>
                 </label>
                 <input
                   type="url"
                   value={gitlabUrlInput}
                   onChange={(e) => setGitlabUrlInput(e.target.value)}
                   placeholder="https://gitlab.company.com"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-xs text-slate-400 mt-1.5">Only needed for self-hosted GitLab instances.</p>
+                <p className="text-xs text-[#475569] mt-1.5">Only needed for self-hosted GitLab instances.</p>
               </div>
 
               {gitlabSaved && (
@@ -419,11 +419,11 @@ const OnboardingPage = () => {
 
               <div className="flex gap-3">
                 <button type="button" onClick={() => { setStep('create-org'); clearError(); }}
-                  className="px-4 py-3 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                  className="px-4 py-3 border border-white/40 text-[#475569] rounded-xl text-sm font-medium hover:bg-white/60 transition-all duration-200">
                   Back
                 </button>
                 <button type="submit" disabled={loading}
-                  className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  className="flex-1 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading
                     ? <Loader2 className="w-4 h-4 animate-spin" />
                     : gitlabSaved ? <Check className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -437,8 +437,8 @@ const OnboardingPage = () => {
           {step === 'add-members' && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">Add Team Members</h2>
-                <p className="text-sm text-slate-500">Add team members with their GitLab accounts. Assign roles (admin / manager / member).</p>
+                <h2 className="text-xl font-bold text-[#0F172A] mb-1">Add Team Members</h2>
+                <p className="text-sm text-[#475569]">Add team members with their GitLab accounts. Assign roles (admin / manager / member).</p>
               </div>
 
               {members.length > 0 && (
@@ -451,8 +451,8 @@ const OnboardingPage = () => {
                             {(m.full_name || m.email || '?')[0].toUpperCase()}
                           </div>}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-800 truncate">{m.full_name || m.email}</p>
-                        <p className="text-xs text-slate-500">{m.gitlab_username && `@${m.gitlab_username}`} · <span className="capitalize">{m.role}</span></p>
+                        <p className="text-sm font-medium text-[#0F172A] truncate">{m.full_name || m.email}</p>
+                        <p className="text-xs text-[#475569]">{m.gitlab_username && `@${m.gitlab_username}`} · <span className="capitalize">{m.role}</span></p>
                       </div>
                       <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
                     </div>
@@ -460,17 +460,17 @@ const OnboardingPage = () => {
                 </div>
               )}
 
-              <form onSubmit={handleAddMember} className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1">
+              <form onSubmit={handleAddMember} className="space-y-3 p-4 bg-white/40 backdrop-blur-sm rounded-xl border border-white/40">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] mb-1">
                   <UserPlus className="w-4 h-4 text-indigo-500" /> Add a Member
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <input type="text" placeholder="Full Name" value={memberForm.full_name}
                     onChange={(e) => setMemberForm({ ...memberForm, full_name: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   <input type="email" placeholder="Email *" required value={memberForm.email}
                     onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    className="px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="relative">
@@ -479,10 +479,10 @@ const OnboardingPage = () => {
                       autoComplete="username"
                       onChange={(e) => setMemberForm({ ...memberForm, gitlab_username: e.target.value.replace(/@.*/, '') })}
                       onBlur={() => lookupGitlab(memberForm.gitlab_username)}
-                      className="w-full pl-10 pr-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                      className="w-full pl-10 pr-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   </div>
                   <select value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}
-                    className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    className="px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="member">Member</option>
                     <option value="manager">Manager</option>
                     <option value="admin">Admin</option>
@@ -490,17 +490,17 @@ const OnboardingPage = () => {
                 </div>
                 <input type="password" placeholder="Initial Password *" required minLength={8}
                   value={memberForm.password} onChange={(e) => setMemberForm({ ...memberForm, password: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  className="w-full px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
 
-                {ghLoading && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Looking up GitLab profile...</p>}
+                {ghLoading && <p className="text-xs text-[#475569] flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Looking up GitLab profile...</p>}
                 {ghPreview && (
-                  <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200">
+                  <div className="flex items-center gap-3 p-3 bg-white/60 backdrop-blur-sm rounded-lg border border-white/40">
                     {ghPreview.avatar_url && <img src={ghPreview.avatar_url} alt="" className="w-10 h-10 rounded-full" />}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-800">{ghPreview.username}</p>
+                      <p className="text-sm font-medium text-[#0F172A]">{ghPreview.username}</p>
                       <div className="flex items-center gap-3 mt-0.5">
-                        <span className="text-xs text-slate-500">{ghPreview.public_repos} repos</span>
-                        <span className="text-xs text-slate-500">{ghPreview.followers} followers</span>
+                        <span className="text-xs text-[#475569]">{ghPreview.public_repos} repos</span>
+                        <span className="text-xs text-[#475569]">{ghPreview.followers} followers</span>
                       </div>
                       {ghPreview.top_languages?.length > 0 && (
                         <div className="flex gap-1 mt-1 flex-wrap">
@@ -514,7 +514,7 @@ const OnboardingPage = () => {
                 )}
 
                 <button type="submit" disabled={loading}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  className="w-full py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   Add Member
                 </button>
@@ -522,9 +522,9 @@ const OnboardingPage = () => {
 
               <div className="flex justify-between items-center pt-1">
                 <button onClick={() => setStep('connect-gitlab')}
-                  className="text-sm text-slate-500 hover:text-slate-700 transition-colors">← Back</button>
+                  className="text-sm text-[#475569] hover:text-[#0F172A] transition-colors">← Back</button>
                 <button onClick={() => setStep('done')}
-                  className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2">
+                  className="px-6 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2">
                   {members.length > 0 ? 'Continue' : 'Skip for now'} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -538,9 +538,9 @@ const OnboardingPage = () => {
                 <Check className="w-10 h-10 text-green-600" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-slate-800 mb-2">You&apos;re All Set!</h2>
-                <p className="text-slate-500">
-                  <strong className="text-slate-800">{orgName}</strong> is ready.
+                <h2 className="text-2xl font-bold text-[#0F172A] mb-2">You&apos;re All Set!</h2>
+                <p className="text-[#475569]">
+                  <strong className="text-[#0F172A]">{orgName}</strong> is ready.
                   {members.length > 0 && (
                     <> You&apos;ve added <strong className="text-indigo-600">{members.length} member{members.length > 1 ? 's' : ''}</strong>.</>
                   )}
@@ -549,19 +549,19 @@ const OnboardingPage = () => {
               <div className="grid grid-cols-3 gap-4 text-center">
                 <div className="p-4 bg-indigo-50 rounded-xl">
                   <div className="text-2xl font-black text-indigo-600">{members.length + 1}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">Team Members</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#475569] mt-1">Team Members</div>
                 </div>
                 <div className="p-4 bg-green-50 rounded-xl">
                   <div className="text-2xl font-black text-green-600">{gitlabOrg ? '✓' : '–'}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">GitLab Connected</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#475569] mt-1">GitLab Connected</div>
                 </div>
                 <div className="p-4 bg-amber-50 rounded-xl">
                   <div className="text-2xl font-black text-amber-600">AI</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-1">Insights Ready</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#475569] mt-1">Insights Ready</div>
                 </div>
               </div>
               <button onClick={handleFinish}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2">
+                className="w-full py-3.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2">
                 Go to Dashboard <ArrowRight className="w-5 h-5" />
               </button>
             </div>

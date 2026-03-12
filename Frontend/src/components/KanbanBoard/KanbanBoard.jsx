@@ -101,7 +101,7 @@ const KanbanBoard = () => {
         <select
           value={selectedProject || ''}
           onChange={(e) => setSelectedProject(e.target.value)}
-          className="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white"
+          className="border border-white/40 rounded-xl px-3 py-2 text-sm bg-white/60 backdrop-blur-sm"
         >
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
@@ -133,7 +133,7 @@ const KanbanBoard = () => {
               </div>
 
               {showAddForm === col.id && (
-                <div className="mb-3 p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
+                <div className="mb-3 p-2 bg-white/70 rounded-xl border border-white/40 shadow-sm backdrop-blur-sm">
                   <input
                     autoFocus
                     value={newTaskTitle}
@@ -143,7 +143,7 @@ const KanbanBoard = () => {
                     className="w-full text-sm px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-indigo-300"
                   />
                   <div className="flex gap-2 mt-2">
-                    <button onClick={() => addTask(col.id)} className="text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700">Add</button>
+                    <button onClick={() => addTask(col.id)} className="text-xs bg-indigo-500 text-white px-3 py-1 rounded-lg hover:bg-indigo-600 transition-all duration-200">Add</button>
                     <button onClick={() => { setShowAddForm(null); setNewTaskTitle(''); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
                   </div>
                 </div>
@@ -155,7 +155,7 @@ const KanbanBoard = () => {
                     key={task.id}
                     draggable
                     onDragStart={() => handleDragStart(task)}
-                    className="bg-white rounded-lg border border-slate-200 p-3 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-shadow group"
+                    className="bg-white/70 rounded-xl border border-white/40 p-3 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-all duration-200 hover:scale-[1.02] group backdrop-blur-sm"
                   >
                     <div className="flex items-start gap-2">
                       <GripVertical className="w-3.5 h-3.5 text-slate-300 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />

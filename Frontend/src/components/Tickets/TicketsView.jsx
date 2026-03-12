@@ -109,11 +109,11 @@ const TicketsView = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-          <Ticket className="w-6 h-6 text-indigo-600" /> Tickets
+        <h2 className="text-2xl font-extrabold text-[#0F172A] flex items-center gap-2">
+          <Ticket className="w-6 h-6 text-indigo-500" /> Tickets
         </h2>
         <button onClick={() => { setShowForm(true); setError(''); }}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors">
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-medium transition-all duration-200 active:scale-[0.97] shadow-sm">
           <Plus className="w-4 h-4" /> New Ticket
         </button>
       </div>
@@ -121,7 +121,7 @@ const TicketsView = () => {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { key: 'open',        label: 'Open',        color: 'bg-slate-50 border-slate-200 text-slate-800' },
+          { key: 'open',        label: 'Open',        color: 'bg-white/40 border-white/40 text-[#0F172A]' },
           { key: 'in_progress', label: 'In Progress', color: 'bg-blue-50 border-blue-200 text-blue-700' },
           { key: 'resolved',    label: 'Resolved',    color: 'bg-green-50 border-green-200 text-green-700' },
         ].map((s) => (
@@ -136,7 +136,7 @@ const TicketsView = () => {
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
         <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          className="px-3 py-2 bg-white/60 border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 backdrop-blur-sm">
           <option value="">All Statuses</option>
           <option value="open">Open</option>
           <option value="in_progress">In Progress</option>
@@ -144,7 +144,7 @@ const TicketsView = () => {
           <option value="closed">Closed</option>
         </select>
         <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          className="px-3 py-2 bg-white/60 border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 backdrop-blur-sm">
           <option value="">All Categories</option>
           <option value="bug">Bug</option>
           <option value="feature">Feature Request</option>
@@ -153,7 +153,7 @@ const TicketsView = () => {
         </select>
         {(filterStatus || filterCategory) && (
           <button onClick={() => { setFilterStatus(''); setFilterCategory(''); }}
-            className="px-3 py-2 border border-slate-200 text-slate-500 rounded-xl text-sm hover:bg-slate-50 transition-colors flex items-center gap-1">
+            className="px-3 py-2 border border-white/40 text-[#475569] rounded-xl text-sm hover:bg-white/60 transition-all duration-200 flex items-center gap-1">
             <X className="w-3.5 h-3.5" /> Clear
           </button>
         )}
@@ -161,10 +161,10 @@ const TicketsView = () => {
 
       {/* New ticket form */}
       {showForm && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div className="glass-card p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-800">Submit a Ticket</h3>
-            <button onClick={() => setShowForm(false)} className="p-1 hover:bg-slate-100 rounded-lg text-slate-400">
+            <h3 className="font-bold text-[#0F172A]">Submit a Ticket</h3>
+            <button onClick={() => setShowForm(false)} className="p-1 hover:bg-white/60 rounded-lg text-[#475569]">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -172,20 +172,20 @@ const TicketsView = () => {
           <form onSubmit={handleSubmit} className="space-y-3">
             <input type="text" placeholder="Title *" required value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <textarea placeholder="Description (optional)" rows={3} value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
+              className="w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
             <div className="grid grid-cols-2 gap-3">
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                className="px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <option value="complaint">Complaint</option>
                 <option value="bug">Bug</option>
                 <option value="feature">Feature Request</option>
                 <option value="other">Other</option>
               </select>
               <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                className="px-3 py-2.5 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <option value="low">Low Priority</option>
                 <option value="medium">Medium Priority</option>
                 <option value="high">High Priority</option>
@@ -194,11 +194,11 @@ const TicketsView = () => {
             </div>
             <div className="flex gap-3 pt-1">
               <button type="button" onClick={() => setShowForm(false)}
-                className="flex-1 py-2.5 border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
+                className="flex-1 py-2.5 border border-white/40 text-[#475569] rounded-xl text-sm font-medium hover:bg-white/60 transition-all duration-200">
                 Cancel
               </button>
               <button type="submit" disabled={submitting}
-                className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-bold transition-all duration-200 active:scale-[0.97] disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm">
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Submit Ticket
               </button>
@@ -223,15 +223,15 @@ const TicketsView = () => {
             const sc = STATUS_CONFIG[ticket.status] || STATUS_CONFIG.open;
             const StatusIcon = sc.icon;
             return (
-              <div key={ticket.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:shadow-md transition-shadow">
+              <div key={ticket.id} className="glass-card-hover p-5">
                 <div className="flex items-start gap-4">
-                  <StatusIcon className="w-5 h-5 text-slate-400 mt-0.5 flex-shrink-0" />
+                  <StatusIcon className="w-5 h-5 text-[#475569] mt-0.5 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-800 truncate">{ticket.title}</p>
+                        <p className="font-semibold text-[#0F172A] truncate">{ticket.title}</p>
                         {ticket.description && (
-                          <p className="text-sm text-slate-500 mt-0.5 line-clamp-2">{ticket.description}</p>
+                          <p className="text-sm text-[#475569] mt-0.5 line-clamp-2">{ticket.description}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
@@ -247,8 +247,8 @@ const TicketsView = () => {
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sc.color}`}>
                         <StatusIcon className="w-2.5 h-2.5" />{sc.label}
                       </span>
-                      <span className="text-xs text-slate-400">by {ticket.submitted_by}</span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-[#475569]">by {ticket.submitted_by}</span>
+                      <span className="text-xs text-[#475569]">
                         {new Date(ticket.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>
                       {ticket.assigned_to && (
@@ -261,14 +261,14 @@ const TicketsView = () => {
                   {isAdmin && (
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <div className="relative group">
-                        <button className="flex items-center gap-1 px-2 py-1.5 border border-slate-200 text-slate-500 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                        <button className="flex items-center gap-1 px-2 py-1.5 border border-white/40 text-[#475569] rounded-lg text-xs hover:bg-white/60 transition-all duration-200">
                           {updatingId === ticket.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ChevronDown className="w-3 h-3" />}
                           Status
                         </button>
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 py-1 hidden group-hover:block w-36">
+                        <div className="absolute right-0 top-full mt-1 glass-modal z-20 py-1 w-36">
                           {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                             <button key={key} onClick={() => updateStatus(ticket.id, key)}
-                              className={`w-full text-left px-3 py-2 text-xs hover:bg-slate-50 transition-colors ${ticket.status === key ? 'font-bold text-indigo-600' : 'text-slate-700'}`}>
+                              className={`w-full text-left px-3 py-2 text-xs hover:bg-white/60 transition-all duration-200 ${ticket.status === key ? 'font-bold text-indigo-600' : 'text-[#475569]'}`}>
                               {cfg.label}
                             </button>
                           ))}

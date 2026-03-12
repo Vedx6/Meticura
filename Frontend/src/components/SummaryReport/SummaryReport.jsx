@@ -103,7 +103,7 @@ const SummaryReport = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+          <h2 className="text-2xl font-extrabold text-[#0F172A] flex items-center gap-2">
             <FileBarChart className="w-7 h-7 text-indigo-500" />
             Summary Report
           </h2>
@@ -112,13 +112,13 @@ const SummaryReport = () => {
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={fetchReport} className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-medium text-slate-600 transition-colors">
+          <button onClick={fetchReport} className="flex items-center gap-1.5 px-3 py-2 bg-white/60 hover:bg-white/80 rounded-xl text-xs font-medium text-slate-600 transition-all duration-200 border border-white/40">
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
           <button
             onClick={generateAiSummary}
             disabled={aiLoading}
-            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-xs font-medium transition-all duration-200 disabled:opacity-50 active:scale-[0.97]"
           >
             {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />}
             AI Summary
@@ -198,7 +198,7 @@ const SummaryReport = () => {
       {/* Detail sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Risk Details */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
             <Shield className="w-4 h-4 text-indigo-500" /> Risk Overview
           </h3>
@@ -234,7 +234,7 @@ const SummaryReport = () => {
         </div>
 
         {/* Workload Details */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
             <Users className="w-4 h-4 text-blue-500" /> Team Workload
           </h3>
@@ -265,7 +265,7 @@ const SummaryReport = () => {
         </div>
 
         {/* Project Summary */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
             <BarChart3 className="w-4 h-4 text-purple-500" /> Projects &amp; Tasks
           </h3>
@@ -289,7 +289,7 @@ const SummaryReport = () => {
         </div>
 
         {/* Insights Summary */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
             <Brain className="w-4 h-4 text-orange-500" /> Active Insights
           </h3>
@@ -327,7 +327,7 @@ const SummaryReport = () => {
 
       {/* Activity & GitLab status */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-3">
             <Clock className="w-4 h-4 text-slate-500" /> Recent Activity
           </h3>
@@ -346,7 +346,7 @@ const SummaryReport = () => {
           <p className="text-[10px] text-slate-400 mt-2">{activity.total_events} total events tracked</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div className="glass-card p-5">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-3">
             <GitPullRequest className="w-4 h-4 text-orange-500" /> Integration Status
           </h3>

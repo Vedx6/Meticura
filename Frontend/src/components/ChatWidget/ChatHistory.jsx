@@ -33,31 +33,31 @@ const ChatHistory = ({ onSelectSession, currentSessionId }) => {
   };
 
   if (loading) {
-    return <div className="p-4 text-center text-sm text-slate-400">Loading sessions...</div>;
+    return <div className="p-4 text-center text-sm text-[#475569]">Loading sessions...</div>;
   }
 
   if (sessions.length === 0) {
     return (
-      <div className="p-6 text-center text-sm text-slate-400">
-        <MessageSquare className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+      <div className="p-6 text-center text-sm text-[#475569]">
+        <MessageSquare className="w-8 h-8 mx-auto mb-2 text-[#475569]/50" />
         No previous conversations
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
+    <div className="divide-y divide-white/30 max-h-[300px] overflow-y-auto">
       {sessions.map((session) => (
         <div
           key={session.session_id}
           onClick={() => onSelectSession(session.session_id)}
-          className={`px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors flex items-center justify-between ${
+          className={`px-4 py-3 cursor-pointer hover:bg-white/60 transition-all duration-200 flex items-center justify-between ${
             session.session_id === currentSessionId ? 'bg-indigo-50' : ''
           }`}
         >
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-700 truncate">{session.preview}</p>
-            <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
+            <p className="text-sm font-medium text-[#0F172A] truncate">{session.preview}</p>
+            <div className="flex items-center gap-2 mt-1 text-xs text-[#475569]">
               <Clock className="w-3 h-3" />
               <span>{session.message_count} messages</span>
             </div>
@@ -65,7 +65,7 @@ const ChatHistory = ({ onSelectSession, currentSessionId }) => {
 
           <button
             onClick={(event) => deleteSession(session.session_id, event)}
-            className="p-1 hover:bg-red-50 rounded text-slate-300 hover:text-red-500 transition-colors ml-2"
+            className="p-1 hover:bg-red-50 rounded text-[#475569]/40 hover:text-red-500 transition-colors ml-2"
             title="Delete session"
           >
             <Trash2 className="w-3 h-3" />

@@ -57,8 +57,8 @@ const InsightsFeed = () => {
   }, [filter, fetchEvents]);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+    <div className="glass-card overflow-hidden">
+      <div className="px-6 py-5 border-b border-white/30 bg-white/40 flex items-center justify-between">
         <h3 className="font-bold text-slate-800 flex items-center gap-2">
           <Activity className="w-5 h-5 text-indigo-500" />
           AI Insights Feed
@@ -77,7 +77,7 @@ const InsightsFeed = () => {
         </div>
       </div>
 
-      <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+      <div className="divide-y divide-white/30 max-h-[400px] overflow-y-auto">
         {loading && events.length === 0 && (
           <div className="p-6 text-center text-sm text-slate-400">
             Loading events...
@@ -97,7 +97,7 @@ const InsightsFeed = () => {
             <div
               key={i}
               onClick={() => setSelectedEvent(event)}
-              className="px-6 py-4 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="px-6 py-4 hover:bg-white/40 transition-all duration-200 cursor-pointer"
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 p-1.5 rounded-lg bg-indigo-50">

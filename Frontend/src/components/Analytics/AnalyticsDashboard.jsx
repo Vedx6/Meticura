@@ -29,9 +29,9 @@ import api from '../../services/api';
 const COLORS = ['#6366f1', '#0ea5e9', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899'];
 
 const StatCard = ({ icon: Icon, label, value, sub, trend }) => (
-  <div className="bg-white rounded-xl border border-slate-200 p-5">
+  <div className="glass-card-hover p-5">
     <div className="flex items-center justify-between">
-      <div className="p-2 bg-slate-100 rounded-lg">
+      <div className="p-2 bg-white/50 rounded-xl border border-white/30">
         <Icon className="w-5 h-5 text-indigo-600" />
       </div>
       {trend !== undefined && (
@@ -41,8 +41,8 @@ const StatCard = ({ icon: Icon, label, value, sub, trend }) => (
         </span>
       )}
     </div>
-    <p className="text-2xl font-bold text-slate-900 mt-3">{value}</p>
-    <p className="text-sm text-slate-500">{label}</p>
+    <p className="text-2xl font-bold text-[#0F172A] mt-3">{value}</p>
+    <p className="text-sm text-[#475569]">{label}</p>
     {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
   </div>
 );
@@ -102,13 +102,13 @@ const AnalyticsDashboard = () => {
     <div className="space-y-8">
       <header className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Analytics</h2>
-          <p className="text-slate-500 mt-1">Commit analysis, merge requests, developer velocity & code churn</p>
+          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Analytics</h2>
+          <p className="text-[#475569] mt-1">Commit analysis, merge requests, developer velocity & code churn</p>
         </div>
         <select
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700"
+          className="px-3 py-2 bg-white/60 border border-white/40 rounded-xl text-sm font-medium text-slate-700 backdrop-blur-sm"
         >
           <option value={7}>Last 7 days</option>
           <option value={14}>Last 14 days</option>
@@ -128,7 +128,7 @@ const AnalyticsDashboard = () => {
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Daily commits */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4">Commit Trend</h3>
           {dailyCommits.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -146,7 +146,7 @@ const AnalyticsDashboard = () => {
         </div>
 
         {/* MR daily trend */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4">Merge Request Trend</h3>
           {mrDaily.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -167,7 +167,7 @@ const AnalyticsDashboard = () => {
       {/* Second row: churn + MR breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Code churn */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-1">Code Churn</h3>
           <p className="text-xs text-slate-400 mb-4">Lines added vs deleted</p>
           {churnData.length > 0 ? (
@@ -187,7 +187,7 @@ const AnalyticsDashboard = () => {
         </div>
 
         {/* MR by action */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4">MR Actions Breakdown</h3>
           {mrActionData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -209,7 +209,7 @@ const AnalyticsDashboard = () => {
       {/* Third row: velocity + hotspot files + top contributors */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Developer velocity */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-indigo-500" /> Developer Velocity
           </h3>
@@ -234,7 +234,7 @@ const AnalyticsDashboard = () => {
         </div>
 
         {/* Hotspot files */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
             <FileCode className="w-4 h-4 text-amber-500" /> Hotspot Files
           </h3>
@@ -253,7 +253,7 @@ const AnalyticsDashboard = () => {
         </div>
 
         {/* Top contributors */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
+        <div className="glass-card p-5">
           <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
             <Users className="w-4 h-4 text-green-500" /> Top Contributors
           </h3>

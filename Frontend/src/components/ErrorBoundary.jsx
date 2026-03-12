@@ -14,7 +14,7 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="bg-white rounded-2xl border border-red-100 p-6 text-center">
+        <div className="glass-card p-6 text-center">
           <AlertTriangle className="w-6 h-6 text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-600">{this.props.label || 'Component'} failed to load</p>
           <p className="text-xs text-slate-400 mt-1">{this.state.error?.message}</p>

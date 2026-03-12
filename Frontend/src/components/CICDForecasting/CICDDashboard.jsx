@@ -91,7 +91,7 @@ function Signal({ label, active, icon: Icon, tooltip }) {
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
         active
           ? 'bg-red-50 border-red-200 text-red-700'
-          : 'bg-slate-50 border-slate-200 text-slate-400'
+          : 'bg-white/40 border-white/40 text-[#475569]'
       }`}
     >
       <Icon className="w-3.5 h-3.5" />
@@ -221,8 +221,8 @@ export default function CICDDashboard() {
       {/* Header */}
       <header className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">CI/CD Failure Forecasting</h2>
-          <p className="text-slate-500 mt-1">
+          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">CI/CD Failure Forecasting</h2>
+          <p className="text-[#475569] mt-1">
             Predicts pipeline failure probability from GitLab history + commit-level signals
           </p>
         </div>
@@ -233,7 +233,7 @@ export default function CICDDashboard() {
               ? modelStatus.data_source === 'synthetic_baseline'
                 ? 'bg-amber-50 border-amber-200 text-amber-700'
                 : 'bg-green-50 border-green-200 text-green-700'
-              : 'bg-slate-50 border-slate-200 text-slate-500'
+              : 'bg-white/40 border-white/40 text-[#475569]'
           }`}>
             <Cpu className="w-3.5 h-3.5" />
             {modelStatus.trained
@@ -244,26 +244,26 @@ export default function CICDDashboard() {
       </header>
 
       {/* Input bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+      <div className="glass-card p-5 space-y-4">
         <div className="flex flex-wrap gap-3">
           <div className="flex-1 min-w-48">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1 block">
+            <label className="text-xs font-semibold text-[#475569] uppercase tracking-widest mb-1 block">
               GitLab Project ID or namespace/project
             </label>
             <input
               value={projectId}
               onChange={e => setProjectId(e.target.value)}
               placeholder="e.g. 12345 or mygroup/myrepo"
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="w-full px-4 py-2.5 border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white/60 backdrop-blur-sm"
             />
           </div>
           <div className="w-36">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1 block">Branch / Ref</label>
+            <label className="text-xs font-semibold text-[#475569] uppercase tracking-widest mb-1 block">Branch / Ref</label>
             <input
               value={ref}
               onChange={e => setRef(e.target.value)}
               placeholder="main"
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="w-full px-4 py-2.5 border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white/60 backdrop-blur-sm"
             />
           </div>
         </div>
@@ -271,7 +271,7 @@ export default function CICDDashboard() {
           <button
             onClick={handleAnalyze}
             disabled={loading || training}
-            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition-all duration-200 active:scale-[0.97] shadow-sm"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
             Full Analysis (train + forecast)
@@ -279,7 +279,7 @@ export default function CICDDashboard() {
           <button
             onClick={handleForecastOnly}
             disabled={loading || training}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-700 rounded-xl text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-white/60 border border-white/40 hover:bg-white/80 disabled:opacity-50 text-[#475569] rounded-xl text-sm font-semibold transition-all duration-200"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             Quick Forecast
@@ -287,7 +287,7 @@ export default function CICDDashboard() {
           <button
             onClick={() => { setTab('history'); handleLoadHistory(); }}
             disabled={loading || training}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-700 rounded-xl text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-white/60 border border-white/40 hover:bg-white/80 disabled:opacity-50 text-[#475569] rounded-xl text-sm font-semibold transition-all duration-200"
           >
             <History className="w-4 h-4" />
             Pipeline History
@@ -295,7 +295,7 @@ export default function CICDDashboard() {
           <button
             onClick={handleRetrain}
             disabled={loading || training}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-500 rounded-xl text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 bg-white/60 border border-white/40 hover:bg-white/80 disabled:opacity-50 text-[#475569] rounded-xl text-sm font-medium transition-all duration-200"
           >
             {training ? <Loader2 className="w-4 h-4 animate-spin" /> : <Cpu className="w-4 h-4" />}
             Retrain Model
@@ -310,13 +310,13 @@ export default function CICDDashboard() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
+      <div className="flex gap-1 bg-white/40 backdrop-blur-sm rounded-xl p-1 w-fit border border-white/40">
         {['forecast', 'history', 'predictions'].map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
-              tab === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 capitalize ${
+              tab === t ? 'bg-white/80 text-[#0F172A] shadow-sm' : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/50'
             }`}
           >
             {t}
@@ -350,11 +350,11 @@ export default function CICDDashboard() {
                         {forecast.prediction_method === 'ml_ensemble' ? 'ML Ensemble' : 'Heuristic'}
                       </span>
                     </div>
-                    <p className="text-slate-700 text-sm">
+                    <p className="text-[#475569] text-sm">
                       <span className="font-semibold">{pct(forecast.failure_probability)}</span> probability the next pipeline on{' '}
                       <code className="bg-white/60 px-1 rounded text-xs">{forecast.ref}</code> will fail.
                     </p>
-                    <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
+                    <div className="flex flex-wrap gap-3 text-xs text-[#475569] pt-1">
                       <span className="inline-flex items-center gap-1"><Package className="w-3 h-3" />{forecast.project_name || forecast.project_id}</span>
                       <span className="inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" />{forecast.pipelines_in_history ?? '—'} pipelines analysed</span>
                       <span className="inline-flex items-center gap-1"><FileCode2 className="w-3 h-3" />{forecast.commits_analyzed ?? '—'} commits scanned</span>
@@ -368,8 +368,8 @@ export default function CICDDashboard() {
 
               {/* Commit signals */}
               {forecast.signals && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-5">
-                  <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+                <div className="glass-card p-5">
+                  <h3 className="text-sm font-bold text-[#475569] mb-3 flex items-center gap-1.5">
                     <Info className="w-4 h-4 text-indigo-400" />
                     Commit-Level Signals
                   </h3>
@@ -392,9 +392,9 @@ export default function CICDDashboard() {
                       { label: 'Hrs since success', value: forecast.signals.hours_since_last_success != null ? `${forecast.signals.hours_since_last_success}h` : '—' },
                       { label: 'Avg duration', value: forecast.signals.avg_pipeline_duration_mins != null ? `${forecast.signals.avg_pipeline_duration_mins}m` : '—' },
                     ].map(({ label, value }) => (
-                      <div key={label} className="bg-slate-50 rounded-xl p-3">
-                        <p className="text-xs text-slate-500">{label}</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{value}</p>
+                      <div key={label} className="bg-white/40 backdrop-blur-sm rounded-xl p-3 border border-white/30">
+                        <p className="text-xs text-[#475569]">{label}</p>
+                        <p className="text-base font-bold text-[#0F172A] mt-0.5">{value}</p>
                       </div>
                     ))}
                   </div>
@@ -403,8 +403,8 @@ export default function CICDDashboard() {
 
               {/* Training result */}
               {forecast.training && Object.keys(forecast.training).length > 0 && !forecast.training.warning && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-5">
-                  <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+                <div className="glass-card p-5">
+                  <h3 className="text-sm font-bold text-[#475569] mb-3 flex items-center gap-1.5">
                     <Cpu className="w-4 h-4 text-indigo-400" />
                     Model Training Results
                   </h3>
@@ -415,9 +415,9 @@ export default function CICDDashboard() {
                       { label: 'Training samples', value: forecast.training.samples ?? '—' },
                       { label: 'Training failure rate', value: forecast.training.failure_rate_in_training != null ? pct(forecast.training.failure_rate_in_training) : '—' },
                     ].map(({ label, value }) => (
-                      <div key={label} className="bg-slate-50 rounded-xl p-3">
-                        <p className="text-xs text-slate-500">{label}</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{value}</p>
+                      <div key={label} className="bg-white/40 backdrop-blur-sm rounded-xl p-3 border border-white/30">
+                        <p className="text-xs text-[#475569]">{label}</p>
+                        <p className="text-base font-bold text-[#0F172A] mt-0.5">{value}</p>
                       </div>
                     ))}
                   </div>
@@ -433,8 +433,8 @@ export default function CICDDashboard() {
           )}
 
           {!loading && !forecast && (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-400">
-              <Zap className="w-10 h-10 text-slate-200" />
+            <div className="flex flex-col items-center justify-center py-16 gap-2 text-[#475569]">
+              <Zap className="w-10 h-10 text-[#475569]/30" />
               <p className="text-sm font-medium">Enter a GitLab project ID and click "Full Analysis" to get a forecast.</p>
             </div>
           )}
@@ -458,17 +458,17 @@ export default function CICDDashboard() {
                   { label: 'Failed', value: history.summary?.failed ?? 0 },
                   { label: 'Failure rate', value: history.summary?.failure_rate != null ? pct(history.summary.failure_rate) : '—' },
                 ].map(({ label, value }) => (
-                  <div key={label} className="bg-white border border-slate-200 rounded-xl px-5 py-3 min-w-28">
-                    <p className="text-xs text-slate-500">{label}</p>
-                    <p className="text-xl font-bold text-slate-800 mt-0.5">{value}</p>
+                  <div key={label} className="bg-white/60 backdrop-blur-md border border-white/40 rounded-xl px-5 py-3 min-w-28">
+                    <p className="text-xs text-[#475569]">{label}</p>
+                    <p className="text-xl font-bold text-[#0F172A] mt-0.5">{value}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <div className="glass-card overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-widest">
+                    <tr className="border-b border-white/30 bg-white/30 text-xs font-semibold text-[#475569] uppercase tracking-widest">
                       <th className="px-4 py-3 text-left">Pipeline</th>
                       <th className="px-4 py-3 text-left">Branch</th>
                       <th className="px-4 py-3 text-left">Status</th>
@@ -480,12 +480,12 @@ export default function CICDDashboard() {
                       <th className="px-4 py-3 text-left">Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-white/30">
                     {(history.pipelines || []).map((p) => (
-                      <tr key={p.pipeline_id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs text-slate-500">#{p.pipeline_id}</td>
+                      <tr key={p.pipeline_id} className="hover:bg-white/40 transition-all duration-200">
+                        <td className="px-4 py-3 font-mono text-xs text-[#475569]">#{p.pipeline_id}</td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1 text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs bg-white/50 text-[#475569] px-2 py-0.5 rounded-full">
                             <GitBranch className="w-3 h-3" />{p.ref || '—'}
                           </span>
                         </td>
@@ -504,7 +504,7 @@ export default function CICDDashboard() {
                             ? pct(p.history_at_run.recent_failure_rate)
                             : '—'}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-400">
+                        <td className="px-4 py-3 text-xs text-[#475569]">
                           {p.created_at ? new Date(p.created_at).toLocaleDateString() : '—'}
                         </td>
                       </tr>
@@ -512,14 +512,14 @@ export default function CICDDashboard() {
                   </tbody>
                 </table>
                 {(!history.pipelines || history.pipelines.length === 0) && (
-                  <p className="text-center py-12 text-slate-400 text-sm">No completed pipelines found for this project.</p>
+                  <p className="text-center py-12 text-[#475569] text-sm">No completed pipelines found for this project.</p>
                 )}
               </div>
             </>
           )}
           {!loading && !history && (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-400">
-              <History className="w-10 h-10 text-slate-200" />
+            <div className="flex flex-col items-center justify-center py-16 gap-2 text-[#475569]">
+              <History className="w-10 h-10 text-[#475569]/30" />
               <p className="text-sm font-medium">Enter a project ID and click "Pipeline History".</p>
             </div>
           )}
@@ -530,15 +530,15 @@ export default function CICDDashboard() {
       {tab === 'predictions' && (
         <div className="space-y-3">
           {predictions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 text-slate-400">
-              <History className="w-10 h-10 text-slate-200" />
+            <div className="flex flex-col items-center justify-center py-16 gap-2 text-[#475569]">
+              <History className="w-10 h-10 text-[#475569]/30" />
               <p className="text-sm font-medium">No stored predictions yet. Run an analysis to save one.</p>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="glass-card overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-widest">
+                  <tr className="border-b border-white/30 bg-white/30 text-xs font-semibold text-[#475569] uppercase tracking-widest">
                     <th className="px-4 py-3 text-left">Project</th>
                     <th className="px-4 py-3 text-left">Branch</th>
                     <th className="px-4 py-3 text-center">Risk</th>
@@ -548,14 +548,14 @@ export default function CICDDashboard() {
                     <th className="px-4 py-3 text-left">Forecast Time</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-white/30">
                   {predictions.map((pred) => {
                     const rc2 = riskConfig(pred.risk_level);
                     return (
-                      <tr key={pred.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-700">{pred.project_name || pred.project_id}</td>
+                      <tr key={pred.id} className="hover:bg-white/40 transition-all duration-200">
+                        <td className="px-4 py-3 font-medium text-[#475569]">{pred.project_name || pred.project_id}</td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1 text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs bg-white/50 text-[#475569] px-2 py-0.5 rounded-full">
                             <GitBranch className="w-3 h-3" />{pred.ref || '—'}
                           </span>
                         </td>
@@ -565,13 +565,13 @@ export default function CICDDashboard() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right font-bold">{pct(pred.failure_probability)}</td>
-                        <td className="px-4 py-3 text-center text-xs text-slate-500 capitalize">
+                        <td className="px-4 py-3 text-center text-xs text-[#475569] capitalize">
                           {(pred.prediction_method || '').replace('_', ' ')}
                         </td>
-                        <td className="px-4 py-3 text-right text-xs text-slate-500">
+                        <td className="px-4 py-3 text-right text-xs text-[#475569]">
                           {pred.model_accuracy != null ? `${(pred.model_accuracy * 100).toFixed(1)}%` : '—'}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-400">
+                        <td className="px-4 py-3 text-xs text-[#475569]">
                           {pred.forecast_for ? new Date(pred.forecast_for).toLocaleString() : '—'}
                         </td>
                       </tr>

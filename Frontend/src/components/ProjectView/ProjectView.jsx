@@ -66,10 +66,10 @@ const ProjectView = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold text-slate-900">Projects</h2>
+        <h2 className="text-2xl font-extrabold text-[#0F172A]">Projects</h2>
         <button
           onClick={() => setShowCreateForm((current) => !current)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-medium transition-colors active:scale-[0.97] shadow-sm"
         >
           <Plus className="w-4 h-4" />
           New Project
@@ -83,11 +83,11 @@ const ProjectView = () => {
             placeholder="Project name"
             value={newProjectName}
             onChange={(event) => setNewProjectName(event.target.value)}
-            className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 px-4 py-2 bg-white/60 backdrop-blur-sm border border-white/40 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button
             type="submit"
-            className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium"
+            className="px-4 py-2 bg-indigo-500 text-white rounded-xl text-sm font-medium"
           >
             Create
           </button>
@@ -100,17 +100,17 @@ const ProjectView = () => {
             key={project.id}
             type="button"
             onClick={() => setSelectedProject(project)}
-            className={`text-left p-5 rounded-2xl border transition-all ${
+            className={`text-left p-5 rounded-2xl border transition-all duration-200 ${
               selectedProject?.id === project.id
-                ? 'border-indigo-300 bg-indigo-50 shadow-md'
-                : 'border-slate-200 bg-white hover:border-indigo-200 hover:shadow-sm'
+                ? 'border-indigo-300 bg-indigo-50/60 backdrop-blur-sm shadow-md'
+                : 'border-white/40 bg-white/60 backdrop-blur-md hover:border-indigo-200 hover:shadow-sm hover:scale-[1.02]'
             }`}
           >
             <div className="flex items-center gap-2 mb-2">
               <FolderOpen className="w-5 h-5 text-indigo-500" />
-              <h3 className="font-bold text-slate-800">{project.name}</h3>
+              <h3 className="font-bold text-[#0F172A]">{project.name}</h3>
             </div>
-            <div className="flex items-center flex-wrap gap-3 text-xs text-slate-500">
+            <div className="flex items-center flex-wrap gap-3 text-xs text-[#475569]">
               <span>Sprint {project.sprint_number || 1}</span>
               <span>{project.task_count || 0} tasks</span>
               {!!project.blocked_count && (

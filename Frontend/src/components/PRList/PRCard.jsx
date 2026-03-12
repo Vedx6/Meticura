@@ -14,11 +14,11 @@ const PRCard = ({ event }) => {
   };
 
   return (
-    <div className="px-6 py-4 hover:bg-slate-50 transition-colors">
+    <div className="px-6 py-4 hover:bg-white/60 transition-all duration-200">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-slate-800">{event.summary}</p>
-          <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
+          <p className="text-sm font-medium text-[#0F172A]">{event.summary}</p>
+          <div className="flex items-center gap-3 mt-2 text-xs text-[#475569]">
             <span className="flex items-center gap-1">
               <User className="w-3 h-3" /> {event.actor}
             </span>
@@ -36,7 +36,7 @@ const PRCard = ({ event }) => {
           </div>
         </div>
         <div className="ml-3 flex-shrink-0">
-          <span className="text-[9px] font-bold uppercase px-2 py-1 rounded-full border bg-slate-100 text-slate-500 border-slate-200">
+          <span className="text-[9px] font-bold uppercase px-2 py-1 rounded-full border bg-white/50 text-[#475569] border-white/40">
             {event.action || event.type}
           </span>
         </div>

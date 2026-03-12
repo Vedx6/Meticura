@@ -88,8 +88,8 @@ const ActivityTimeline = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Activity</h2>
-          <p className="text-sm text-slate-500 mt-0.5">Everything happening across your workspace</p>
+          <h2 className="text-xl font-bold text-[#0F172A]">Activity</h2>
+          <p className="text-sm text-[#475569] mt-0.5">Everything happening across your workspace</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -109,7 +109,7 @@ const ActivityTimeline = () => {
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white"
+            className="border border-white/40 rounded-lg px-3 py-1.5 text-sm bg-white/60 backdrop-blur-sm"
           >
             {FILTER_OPTIONS.map(f => (
               <option key={f} value={f}>{f === 'all' ? 'All Activity' : TYPE_CONFIG[f]?.label || f}</option>
@@ -119,9 +119,9 @@ const ActivityTimeline = () => {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-slate-400">Loading...</div>
+        <div className="flex items-center justify-center py-20 text-[#475569]">Loading...</div>
       ) : activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+        <div className="flex flex-col items-center justify-center py-20 text-[#475569]">
           <GitCommit className="w-10 h-10 mb-3" />
           <p className="text-sm">No activity yet</p>
         </div>
@@ -129,27 +129,27 @@ const ActivityTimeline = () => {
         <div className="space-y-8">
           {Object.entries(grouped).map(([date, items]) => (
             <div key={date}>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 px-1">{date}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-4 px-1">{date}</h3>
               <div className="relative pl-8">
-                <div className="absolute left-3 top-0 bottom-0 w-px bg-slate-200" />
+                <div className="absolute left-3 top-0 bottom-0 w-px bg-white/40" />
                 <div className="space-y-4">
                   {items.map((item) => {
                     const cfg = TYPE_CONFIG[item.type] || TYPE_CONFIG.event;
                     const Icon = cfg.icon;
                     return (
                       <div key={item.id} className="relative flex items-start gap-4 group">
-                        <div className={`absolute -left-5 w-6 h-6 rounded-full ${cfg.color} flex items-center justify-center ring-4 ring-white`}>
+                        <div className={`absolute -left-5 w-6 h-6 rounded-full ${cfg.color} flex items-center justify-center ring-4 ring-[#F8FAFC]`}>
                           <Icon className="w-3 h-3 text-white" />
                         </div>
-                        <div className="flex-1 bg-white rounded-lg border border-slate-200 p-3 hover:shadow-sm transition-shadow">
+                        <div className="flex-1 bg-white/60 backdrop-blur-md rounded-lg border border-white/40 p-3 hover:shadow-sm transition-all duration-200">
                           <div className="flex items-center justify-between">
-                            <p className="text-sm font-medium text-slate-800">{item.title}</p>
-                            <span className="text-[10px] text-slate-400 whitespace-nowrap ml-3">{timeAgo(item.timestamp)}</span>
+                            <p className="text-sm font-medium text-[#0F172A]">{item.title}</p>
+                            <span className="text-[10px] text-[#475569] whitespace-nowrap ml-3">{timeAgo(item.timestamp)}</span>
                           </div>
-                          {item.description && <p className="text-xs text-slate-500 mt-1">{item.description}</p>}
+                          {item.description && <p className="text-xs text-[#475569] mt-1">{item.description}</p>}
                           <div className="flex items-center gap-2 mt-2">
-                            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{cfg.label}</span>
-                            {item.actor && <span className="text-[10px] text-slate-400">by {item.actor}</span>}
+                            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/50 text-[#475569]">{cfg.label}</span>
+                            {item.actor && <span className="text-[10px] text-[#475569]">by {item.actor}</span>}
                             {item.ml_risk && item.ml_risk.label && (() => {
                               const rs = RISK_BADGE[item.ml_risk.label] || RISK_BADGE.LOW;
                               return (

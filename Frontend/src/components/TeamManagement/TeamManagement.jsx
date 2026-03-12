@@ -119,15 +119,15 @@ const TeamManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+          <h2 className="text-2xl font-extrabold text-[#0F172A] flex items-center gap-2">
             <Users className="w-7 h-7 text-indigo-500" />
             Team Management
           </h2>
-          <p className="text-sm text-slate-500 mt-1">{members.length} member{members.length !== 1 ? 's' : ''} in your organization</p>
+          <p className="text-sm text-[#475569] mt-1">{members.length} member{members.length !== 1 ? 's' : ''} in your organization</p>
         </div>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-medium transition-all duration-200 active:scale-[0.97]"
         >
           {showAddForm ? <X className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
           {showAddForm ? 'Cancel' : 'Add Member'}
@@ -140,7 +140,7 @@ const TeamManagement = () => {
 
       {/* Add Member Form */}
       {showAddForm && (
-        <form onSubmit={handleAdd} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <form onSubmit={handleAdd} className="glass-card p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
             <UserPlus className="w-4 h-4 text-indigo-500" />
             Add New Team Member
@@ -205,10 +205,10 @@ const TeamManagement = () => {
       )}
 
       {/* Members Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="glass-card overflow-hidden">
         <table className="w-full text-left">
           <thead>
-            <tr className="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-slate-100">
+            <tr className="bg-white/30 text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-white/30">
               <th className="px-6 py-4">Member</th>
               <th className="px-6 py-4">GitLab</th>
               <th className="px-6 py-4">Skills</th>
@@ -216,12 +216,12 @@ const TeamManagement = () => {
               <th className="px-6 py-4 text-center">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/30">
             {members.map((m) => {
               const ghData = m.gitlab_data || {};
               const langs = ghData.top_languages || [];
               return (
-                <tr key={m.id} className="hover:bg-slate-50 transition-colors">
+                <tr key={m.id} className="hover:bg-white/40 transition-all duration-200">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       {m.avatar_url ? (

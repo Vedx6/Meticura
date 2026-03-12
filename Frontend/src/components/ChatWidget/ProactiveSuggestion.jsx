@@ -73,7 +73,7 @@ const ProactiveSuggestion = () => {
 
         <button
           onClick={() => dismissSuggestion(suggestion.id)}
-          className="p-1 hover:bg-white/50 rounded text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0"
+          className="p-1 hover:bg-white/50 rounded text-[#475569] hover:text-[#0F172A] transition-colors flex-shrink-0"
           title="Dismiss suggestion"
         >
           <X className="w-3 h-3" />

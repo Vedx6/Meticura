@@ -11,8 +11,8 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       <header>
-        <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Executive Overview</h2>
-        <p className="text-slate-500 mt-1 text-lg">Real-time risk scoring and developer activity insights</p>
+        <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Executive Overview</h2>
+        <p className="text-[#475569] mt-1 text-lg">Real-time risk scoring and developer activity insights</p>
       </header>
 
       <ErrorBoundary label="Risk Badge">

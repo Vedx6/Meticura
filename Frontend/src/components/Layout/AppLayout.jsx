@@ -8,13 +8,13 @@ const AppLayout = () => {
   const WEBHOOK_URL = `${window.location.protocol}//${window.location.hostname}:8000/api/v1/webhooks/gitlab`;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans">
       <Navbar onConnectGitlab={() => setShowWebhookModal(true)} />
 
       {showWebhookModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
-            <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+          <div className="glass-modal max-w-lg w-full overflow-hidden">
+            <div className="px-8 py-6 border-b border-white/30 flex justify-between items-center bg-white/40">
               <h3 className="text-xl font-bold text-slate-800">Connect GitLab Webhook</h3>
               <button
                 onClick={() => setShowWebhookModal(false)}
@@ -31,7 +31,7 @@ const AppLayout = () => {
               </div>
               <button
                 onClick={() => setShowWebhookModal(false)}
-                className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-lg transition-all"
+                className="w-full py-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold text-lg transition-all duration-200 active:scale-[0.97]"
               >
                 Got it!
               </button>
@@ -42,7 +42,7 @@ const AppLayout = () => {
 
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 max-w-7xl p-6">
+        <main className="flex-1 max-w-6xl p-6">
           <Outlet />
         </main>
       </div>

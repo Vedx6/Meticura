@@ -67,8 +67,8 @@ const WorkloadTracker = () => {
   const totalBlocked = workload.reduce((sum, m) => sum + (m.blocked_count || 0), 0);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+    <div className="glass-card overflow-hidden">
+      <div className="px-6 py-5 border-b border-white/30 bg-white/40 flex items-center justify-between">
         <h3 className="font-bold text-slate-800 flex items-center gap-2">
           <Layout className="w-5 h-5 text-indigo-500" />
           Team Workload Tracker
@@ -96,12 +96,12 @@ const WorkloadTracker = () => {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-0 border-b border-slate-100">
-        <div className="p-4 text-center border-r border-slate-100">
+      <div className="grid grid-cols-3 gap-0 border-b border-white/30">
+        <div className="p-4 text-center border-r border-white/30">
           <div className="text-2xl font-black text-indigo-600">{workload.length}</div>
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Members</div>
         </div>
-        <div className="p-4 text-center border-r border-slate-100">
+        <div className="p-4 text-center border-r border-white/30">
           <div className="text-2xl font-black text-slate-700">{totalTasks}</div>
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Total Tasks</div>
         </div>
@@ -116,7 +116,7 @@ const WorkloadTracker = () => {
       {/* Table */}
       <table className="w-full text-left">
         <thead>
-          <tr className="bg-white text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-slate-100">
+          <tr className="bg-white/30 text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-white/30">
             <th className="px-6 py-4">Developer</th>
             <th className="px-6 py-4">Tasks</th>
             <th className="px-6 py-4 text-center">PRs</th>
@@ -124,9 +124,9 @@ const WorkloadTracker = () => {
             <th className="px-6 py-4 text-center">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-white/30">
           {workload.map((member) => (
-            <tr key={member.id || member.member_name} className="hover:bg-slate-50 transition-colors">
+            <tr key={member.id || member.member_name} className="hover:bg-white/40 transition-all duration-200">
               <td className="px-6 py-4 font-bold text-slate-700 flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-black">
                   {(member.member_name || '?')[0]}

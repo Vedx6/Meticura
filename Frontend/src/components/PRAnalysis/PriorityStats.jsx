@@ -2,14 +2,14 @@ import React from 'react';
 import { AlertTriangle, GitPullRequest, TrendingUp } from 'lucide-react';
 
 const StatCard = ({ label, value, icon: Icon, color, sub }) => (
-  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4">
+  <div className="glass-card-hover p-5 flex items-center gap-4">
     <div className={`p-2.5 rounded-xl ${color}`}>
       <Icon className="w-5 h-5 text-white" />
     </div>
     <div>
-      <p className="text-2xl font-bold text-slate-800">{value ?? '—'}</p>
-      <p className="text-xs text-slate-500">{label}</p>
-      {sub && <p className="text-[10px] text-slate-400 mt-0.5">{sub}</p>}
+      <p className="text-2xl font-bold text-[#0F172A]">{value ?? '—'}</p>
+      <p className="text-xs text-[#475569]">{label}</p>
+      {sub && <p className="text-[10px] text-[#475569] mt-0.5">{sub}</p>}
     </div>
   </div>
 );
@@ -19,7 +19,7 @@ const PriorityStats = ({ stats, loading }) => {
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 animate-pulse h-24" />
+          <div key={i} className="bg-white/60 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm p-5 animate-pulse h-24" />
         ))}
       </div>
     );

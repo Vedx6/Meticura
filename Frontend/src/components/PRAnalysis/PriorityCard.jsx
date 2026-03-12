@@ -30,7 +30,7 @@ const PriorityCard = ({ pr, onSelect }) => {
   return (
     <div
       onClick={() => onSelect?.(pr)}
-      className="px-5 py-4 hover:bg-slate-50 cursor-pointer transition-colors"
+      className="px-5 py-4 hover:bg-white/60 cursor-pointer transition-all duration-200"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
@@ -38,10 +38,10 @@ const PriorityCard = ({ pr, onSelect }) => {
             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${BADGE_STYLES[badge]}`}>
               {badge}
             </span>
-            <span className="text-xs text-slate-400 font-mono">#{pr.pr_number}</span>
+            <span className="text-xs text-[#475569] font-mono">#{pr.pr_number}</span>
           </div>
-          <p className="text-sm font-medium text-slate-800 truncate">{pr.pr_title || `PR #${pr.pr_number}`}</p>
-          <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-400">
+          <p className="text-sm font-medium text-[#0F172A] truncate">{pr.pr_title || `PR #${pr.pr_number}`}</p>
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-[#475569]">
             {pr.author && (
               <span className="flex items-center gap-1">
                 <User className="w-3 h-3" /> {pr.author}
@@ -67,8 +67,8 @@ const PriorityCard = ({ pr, onSelect }) => {
 
         {/* Score indicator */}
         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <span className="text-lg font-bold text-slate-700">{score}</span>
-          <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <span className="text-lg font-bold text-[#0F172A]">{score}</span>
+          <div className="w-16 h-1.5 bg-white/40 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full ${SCORE_BAR_COLORS[badge]}`}
               style={{ width: `${Math.min(parseFloat(score) || 0, 100)}%` }}

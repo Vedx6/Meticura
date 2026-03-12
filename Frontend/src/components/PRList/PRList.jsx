@@ -27,22 +27,22 @@ const PRList = () => {
   }, []);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-        <h3 className="font-bold text-slate-800 flex items-center gap-2">
+    <div className="glass-card overflow-hidden">
+      <div className="px-6 py-5 border-b border-white/30 bg-white/30 flex items-center justify-between">
+        <h3 className="font-bold text-[#0F172A] flex items-center gap-2">
           <GitPullRequest className="w-5 h-5 text-indigo-500" />
           Pull Request Tracker
         </h3>
-        <button onClick={fetchPRs} className="p-1 hover:bg-slate-100 rounded transition-colors text-slate-400">
+        <button onClick={fetchPRs} className="p-1 hover:bg-white/60 rounded transition-all duration-200 text-[#475569]">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
-      <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
-        {loading && events.length === 0 && <div className="p-6 text-center text-sm text-slate-400">Loading PRs...</div>}
+      <div className="divide-y divide-white/30 max-h-[500px] overflow-y-auto">
+        {loading && events.length === 0 && <div className="p-6 text-center text-sm text-[#475569]">Loading PRs...</div>}
         {!loading && events.length === 0 && (
-          <div className="p-6 text-center text-sm text-slate-400">
-            <GitPullRequest className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+          <div className="p-6 text-center text-sm text-[#475569]">
+            <GitPullRequest className="w-8 h-8 mx-auto mb-2 text-[#475569]/50" />
             No pull request events yet.
           </div>
         )}

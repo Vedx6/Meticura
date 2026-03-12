@@ -85,7 +85,7 @@ const ContributionChart = () => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 flex items-center justify-center">
+      <div className="glass-card p-8 flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
       </div>
     );
@@ -112,8 +112,8 @@ const ContributionChart = () => {
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div className="glass-card overflow-hidden">
+      <div className="px-5 py-4 border-b border-white/30 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CalendarDays className="w-4 h-4 text-emerald-500" />
           <h3 className="font-bold text-slate-800 text-sm">Contribution Activity</h3>
@@ -186,7 +186,7 @@ const ContributionChart = () => {
 
       {/* Top contributors strip */}
       {topContributors.length > 0 && (
-        <div className="px-5 py-3 border-t border-slate-100 flex items-center gap-4 overflow-x-auto">
+        <div className="px-5 py-3 border-t border-white/30 flex items-center gap-4 overflow-x-auto">
           <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider flex-shrink-0">Top contributors</span>
           {topContributors.map((c, i) => (
             <div key={i} className="flex items-center gap-1.5 flex-shrink-0">

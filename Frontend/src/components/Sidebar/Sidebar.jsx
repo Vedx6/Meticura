@@ -79,7 +79,7 @@ const Sidebar = () => {
   const riskColor = RISK_COLORS[riskLevel] || 'text-green-500';
 
   return (
-    <aside className="w-56 bg-white border-r border-slate-200 min-h-[calc(100vh-64px)] p-4 space-y-1">
+    <aside className="w-56 glass-sidebar min-h-[calc(100vh-64px)] p-4 space-y-1">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         return (
@@ -88,10 +88,10 @@ const Sidebar = () => {
             to={item.to}
             end={item.to === '/'}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 isActive
-                  ? 'bg-indigo-50 text-indigo-700'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+                  ? 'bg-indigo-500/10 text-indigo-600 shadow-sm'
+                  : 'text-[#475569] hover:bg-white/60 hover:text-[#0F172A]'
               }`
             }
           >
@@ -101,7 +101,7 @@ const Sidebar = () => {
         );
       })}
 
-      <div className="pt-6 mt-6 border-t border-slate-100">
+      <div className="pt-6 mt-6 border-t border-white/30">
         <div className="flex items-center gap-2 px-3 py-2">
           <RiskIcon className={`w-4 h-4 ${riskColor}`} />
           <span className={`text-xs font-bold uppercase tracking-wider ${riskColor}`}>

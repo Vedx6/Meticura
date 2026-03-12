@@ -34,16 +34,16 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-lg border border-slate-200 w-full max-w-md p-8">
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="glass-card w-full max-w-md p-8">
         <div className="flex items-center gap-2 mb-8 justify-center">
-          <div className="bg-indigo-600 p-2 rounded-lg">
+          <div className="bg-indigo-500 p-2 rounded-xl shadow-sm">
             <TrendingUp className="text-white w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Traksha</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Traksha</h1>
         </div>
 
-        <h2 className="text-xl font-bold text-slate-800 mb-6 text-center">Create Account</h2>
+        <h2 className="text-xl font-bold text-[#0F172A] mb-6 text-center">Create Account</h2>
 
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
@@ -57,7 +57,7 @@ const RegisterPage = () => {
             placeholder="Full Name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-3 bg-white/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 border border-white/40 transition-all duration-200"
           />
           <input
             type="email"
@@ -65,7 +65,7 @@ const RegisterPage = () => {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-3 bg-white/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 border border-white/40 transition-all duration-200"
           />
           <input
             type="password"
@@ -75,19 +75,19 @@ const RegisterPage = () => {
             maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-3 bg-white/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 border border-white/40 transition-all duration-200"
           />
           <p className="text-xs text-slate-400 -mt-2">Must include uppercase, lowercase, and a number</p>
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-colors disabled:opacity-50"
+            className="w-full py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold transition-all duration-200 disabled:opacity-50 active:scale-[0.97]"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Create Account'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-slate-500 mt-6">
+        <p className="text-center text-sm text-[#475569] mt-6">
           Already have an account?{' '}
           <Link to="/login" className="text-indigo-600 font-medium hover:underline">
             Sign In

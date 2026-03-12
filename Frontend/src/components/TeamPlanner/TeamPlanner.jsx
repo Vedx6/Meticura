@@ -155,10 +155,10 @@ const TeamPlanner = () => {
       </div>
 
       {/* Calendar grid */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="glass-card overflow-hidden">
         {/* Header row */}
-        <div className="grid grid-cols-[180px_repeat(5,1fr)] border-b border-slate-200">
-          <div className="px-4 py-3 bg-slate-50 flex items-center gap-2">
+        <div className="grid grid-cols-[180px_repeat(5,1fr)] border-b border-white/30">
+          <div className="px-4 py-3 bg-white/30 flex items-center gap-2">
             <User className="w-4 h-4 text-slate-400" />
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Team Member</span>
           </div>
@@ -166,7 +166,7 @@ const TeamPlanner = () => {
             const d = weekDates[i];
             const isToday = d.toDateString() === new Date().toDateString();
             return (
-              <div key={day} className={`px-3 py-3 text-center border-l border-slate-100 ${isToday ? 'bg-indigo-50' : 'bg-slate-50'}`}>
+              <div key={day} className={`px-3 py-3 text-center border-l border-white/30 ${isToday ? 'bg-indigo-50/60' : 'bg-white/30'}`}>
                 <span className={`text-xs font-bold uppercase tracking-wider ${isToday ? 'text-indigo-600' : 'text-slate-500'}`}>{day}</span>
                 <span className={`block text-[10px] mt-0.5 ${isToday ? 'text-indigo-500 font-bold' : 'text-slate-400'}`}>
                   {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -196,8 +196,8 @@ const TeamPlanner = () => {
         {!loading && members.map((member) => {
           const allTasks = member.tasks || [];
           return (
-            <div key={member.member_name} className="border-b border-slate-100 last:border-0">
-              <div className="grid grid-cols-[180px_repeat(5,1fr)] hover:bg-slate-50/50 min-h-[64px]">
+            <div key={member.member_name} className="border-b border-white/30 last:border-0">
+              <div className="grid grid-cols-[180px_repeat(5,1fr)] hover:bg-white/30 min-h-[64px]">
                 {/* Name cell */}
                 <div className="px-4 py-3 flex items-center gap-3">
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
@@ -219,7 +219,7 @@ const TeamPlanner = () => {
                   return (
                     <div
                       key={dayIdx}
-                      className={`px-2 py-2 border-l border-slate-100 min-h-[64px] ${isToday ? 'bg-indigo-50/30' : ''}`}
+                      className={`px-2 py-2 border-l border-white/30 min-h-[64px] ${isToday ? 'bg-indigo-50/20' : ''}`}
                     >
                       {dayTasks.map((task) => {
                         const statusKey = (task.status || 'open').toLowerCase().replace(/\s+/g, '_');
@@ -288,7 +288,7 @@ const TeamPlanner = () => {
         </div>
 
         {gitlabSchedule.length === 0 && !gitlabLoading && (
-          <div className="bg-white rounded-xl border border-slate-200 p-6 text-center">
+          <div className="glass-card p-6 text-center">
             <GitPullRequest className="w-8 h-8 mx-auto text-slate-300 mb-2" />
             <p className="text-sm text-slate-400">
               No GitLab data available. Add team members with GitLab usernames in Team settings.
@@ -301,8 +301,8 @@ const TeamPlanner = () => {
             {gitlabSchedule.map((memberData) => {
               const riskLvl = memberData.avg_risk_score > 0.6 ? 'HIGH' : memberData.avg_risk_score > 0.3 ? 'MEDIUM' : 'LOW';
               return (
-                <div key={memberData.gitlab_username} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div key={memberData.gitlab_username} className="glass-card overflow-hidden">
+                  <div className="px-4 py-3 bg-white/30 border-b border-white/30 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-sm font-bold">
                         {(memberData.full_name || memberData.gitlab_username).charAt(0).toUpperCase()}

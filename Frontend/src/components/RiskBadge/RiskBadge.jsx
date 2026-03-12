@@ -80,14 +80,14 @@ const RiskBadge = () => {
 
   if (loading) {
     return (
-      <div className="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm animate-pulse h-28" />
+      <div className="p-6 rounded-2xl border border-white/40 bg-white/60 backdrop-blur-md shadow-sm animate-pulse h-28" />
     );
   }
 
   if (error || !risk) {
     return (
-      <div className="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <p className="text-sm text-slate-400">{error || 'No risk data available'}</p>
+      <div className="p-6 rounded-2xl border border-white/40 bg-white/60 backdrop-blur-md shadow-sm">
+        <p className="text-sm text-[#475569]">{error || 'No risk data available'}</p>
       </div>
     );
   }
@@ -97,7 +97,7 @@ const RiskBadge = () => {
 
   return (
     <div>
-      <div className={`p-6 rounded-2xl border ${style.border} ${style.bg} shadow-sm`}>
+      <div className={`p-6 rounded-2xl border ${style.border} ${style.bg} shadow-sm backdrop-blur-md`}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-lg ${style.badge}`}>

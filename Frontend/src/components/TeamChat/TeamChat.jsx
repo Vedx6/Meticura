@@ -173,14 +173,14 @@ const TeamChat = () => {
   return (
     <div className="flex flex-col h-[calc(100vh-112px)] max-w-4xl mx-auto">
       {/* Header */}
-      <div className="bg-white rounded-t-3xl border border-slate-200 border-b-0 px-6 py-4 flex items-center justify-between">
+      <div className="bg-white/60 backdrop-blur-md rounded-t-3xl border border-white/40 border-b-0 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="bg-indigo-100 p-2 rounded-xl">
+          <div className="bg-indigo-100/60 p-2 rounded-xl">
             <MessageSquarePlus className="w-5 h-5 text-indigo-600" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-800">Team Chat</h2>
-            <p className="text-xs text-slate-400">Org-scoped · messages visible to your whole team</p>
+            <h2 className="text-lg font-bold text-[#0F172A]">Team Chat</h2>
+            <p className="text-xs text-[#475569]">Org-scoped · messages visible to your whole team</p>
           </div>
         </div>
         <button
@@ -224,7 +224,7 @@ const TeamChat = () => {
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto bg-slate-50/40 border-x border-slate-200 px-4 py-4 space-y-1">
+      <div className="flex-1 overflow-y-auto bg-white/20 backdrop-blur-sm border-x border-white/40 px-4 py-4 space-y-1">
         {loading && (
           <div className="flex justify-center py-16">
             <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
@@ -233,8 +233,8 @@ const TeamChat = () => {
 
         {!loading && messages.length === 0 && (
           <div className="text-center py-20 opacity-50">
-            <MessageSquarePlus className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-            <p className="text-sm text-slate-500">No messages yet. Say hello to your team!</p>
+            <MessageSquarePlus className="w-12 h-12 mx-auto mb-3 text-[#475569]/30" />
+            <p className="text-sm text-[#475569]">No messages yet. Say hello to your team!</p>
           </div>
         )}
 
@@ -242,9 +242,9 @@ const TeamChat = () => {
           if (item.type === 'separator') {
             return (
               <div key={`sep-${idx}`} className="flex items-center gap-3 py-3">
-                <div className="flex-1 h-px bg-slate-200" />
-                <span className="text-xs font-medium text-slate-400 px-2">{item.label}</span>
-                <div className="flex-1 h-px bg-slate-200" />
+                <div className="flex-1 h-px bg-white/40" />
+                <span className="text-xs font-medium text-[#475569] px-2">{item.label}</span>
+                <div className="flex-1 h-px bg-white/40" />
               </div>
             );
           }
@@ -273,20 +273,20 @@ const TeamChat = () => {
               {/* Bubble */}
               <div className={`max-w-[70%] ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
                 {!groupWithPrev && (
-                  <p className={`text-xs text-slate-400 mb-1 ${mine ? 'text-right' : 'text-left'}`}>
+                  <p className={`text-xs text-[#475569] mb-1 ${mine ? 'text-right' : 'text-left'}`}>
                     {mine ? 'You' : sender}
                   </p>
                 )}
                 <div
                   className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
                     mine
-                      ? 'bg-indigo-600 text-white rounded-br-none'
-                      : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none shadow-sm'
+                      ? 'bg-indigo-500 text-white rounded-br-none'
+                      : 'bg-white/70 border border-white/40 text-[#0F172A] rounded-bl-none shadow-sm'
                   } ${msg._optimistic ? 'opacity-70' : ''}`}
                 >
                   {msg.content}
                 </div>
-                <p className={`text-[10px] text-slate-300 mt-0.5 ${mine ? 'text-right' : 'text-left'}`}>
+                <p className={`text-[10px] text-[#475569]/50 mt-0.5 ${mine ? 'text-right' : 'text-left'}`}>
                   {formatTime(msg.created_at)}
                 </p>
               </div>
@@ -300,7 +300,7 @@ const TeamChat = () => {
       {/* Input bar */}
       <form
         onSubmit={handleSend}
-        className="bg-white rounded-b-3xl border border-slate-200 border-t px-4 py-3"
+        className="bg-white/60 backdrop-blur-md rounded-b-3xl border border-white/40 border-t px-4 py-3"
       >
         <div className="flex items-center gap-3">
           <div className={`w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold ${avatarColor(user?.email)}`}>
@@ -313,14 +313,14 @@ const TeamChat = () => {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Message your team…"
             maxLength={2000}
-            className="flex-1 bg-slate-100 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 border-none"
+            className="flex-1 bg-white/60 backdrop-blur-sm rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 border border-white/40"
             disabled={sending}
             autoFocus
           />
           <button
             type="submit"
             disabled={!input.trim() || sending}
-            className="flex-shrink-0 p-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 disabled:opacity-40 transition-colors"
+            className="flex-shrink-0 p-3 bg-indigo-500 text-white rounded-2xl hover:bg-indigo-600 active:scale-[0.97] disabled:opacity-40 transition-all duration-200 shadow-sm"
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </button>
