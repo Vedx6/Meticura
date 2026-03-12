@@ -1,6 +1,8 @@
+import os
+import logging
+
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-import logging
 import uvicorn
 from dotenv import load_dotenv
 
@@ -16,14 +18,27 @@ logging.basicConfig(
 )
 logging.getLogger("gitlab").setLevel(logging.INFO)
 
-app = FastAPI(title=settings.PROJECT_NAME)
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    docs_url="/docs" if os.getenv("ENVIRONMENT", "development") != "production" else None,
+    redoc_url=None,
+)
+
+# ── CORS — accepts comma-separated origins via CORS_ORIGINS env var ──
+_cors_raw = os.getenv("CORS_ORIGINS", "*")
+_allowed_origins = (
+    ["*"]
+    if _cors_raw.strip() == "*"
+    else [o.strip().rstrip("/") for o in _cors_raw.split(",") if o.strip()]
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 from .routers import auth, chat, cicd, events, knowledge, ml_pipeline, org, planner, projects, reports, risk, team_chat, tickets, webhooks, workload, analytics, github_connect, threats, gitlab_sync, pr_analysis

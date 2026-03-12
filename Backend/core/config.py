@@ -32,5 +32,8 @@ class Settings:
     # Custom self-hosted GitLab URL (default: public gitlab.com)
     GITLAB_URL: str = os.getenv("GITLAB_URL", "https://gitlab.com")
 
+    # CORS
+    CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "*")
+
 
 settings = Settings()
