@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   TrendingUp, 
@@ -120,6 +120,22 @@ const testimonials = [
 ];
 
 const LandingPage = () => {
+  const [prStats, setPrStats] = useState(null);
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    fetch(`${apiBase}/api/v1/risk/pr-summary`)
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data) setPrStats(data); })
+      .catch(() => {});
+  }, []);
+
+  const totalPRs = prStats ? prStats.open_prs : null;
+  const inReview = prStats
+    ? (prStats.details || []).filter((d) => d.risk_level !== 'LOW').length
+    : null;
+  const riskScore = prStats ? prStats.level : null;
+
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       {/* Navigation */}
@@ -248,10 +264,10 @@ const LandingPage = () => {
                       {/* Stats row */}
                       <div className="grid grid-cols-4 gap-4">
                         {[
-                          { label: 'Total PRs', value: '24', color: 'from-blue-500 to-cyan-500' },
-                          { label: 'In Review', value: '12', color: 'from-purple-500 to-pink-500' },
-                          { label: 'Merged', value: '156', color: 'from-emerald-500 to-teal-500' },
-                          { label: 'Risk Score', value: 'Low', color: 'from-green-500 to-emerald-500' }
+                          { label: 'Total PRs', value: totalPRs !== null ? String(totalPRs) : '—', color: 'from-blue-500 to-cyan-500' },
+                          { label: 'In Review', value: inReview !== null ? String(inReview) : '—', color: 'from-purple-500 to-pink-500' },
+                          { label: 'Merged', value: '—', color: 'from-emerald-500 to-teal-500' },
+                          { label: 'Risk Score', value: riskScore || '—', color: riskScore === 'HIGH' ? 'from-red-500 to-rose-500' : riskScore === 'MEDIUM' ? 'from-amber-500 to-orange-500' : 'from-green-500 to-emerald-500' }
                         ].map((stat, i) => (
                           <div key={i} className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
                             <div className={`text-2xl font-bold bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}>
