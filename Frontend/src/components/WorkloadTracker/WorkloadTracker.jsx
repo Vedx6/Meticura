@@ -63,8 +63,8 @@ const WorkloadTracker = () => {
     }
   };
 
-  const totalTasks = workload.reduce((sum, m) => sum + m.task_count, 0);
-  const totalBlocked = workload.reduce((sum, m) => sum + m.blocked_count, 0);
+  const totalTasks = workload.reduce((sum, m) => sum + (m.task_count || 0), 0);
+  const totalBlocked = workload.reduce((sum, m) => sum + (m.blocked_count || 0), 0);
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -129,7 +129,7 @@ const WorkloadTracker = () => {
             <tr key={member.id || member.member_name} className="hover:bg-slate-50 transition-colors">
               <td className="px-6 py-4 font-bold text-slate-700 flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-black">
-                  {member.member_name[0]}
+                  {(member.member_name || '?')[0]}
                 </div>
                 {member.member_name}
               </td>

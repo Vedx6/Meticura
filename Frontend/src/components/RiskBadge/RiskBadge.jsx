@@ -127,7 +127,7 @@ const RiskBadge = () => {
           </div>
         </div>
 
-        {risk.reasons.length > 0 && (
+        {risk.reasons?.length > 0 && (
           <div className="mt-3 space-y-1">
             {risk.reasons.map((reason, i) => (
               <p key={i} className={`text-xs ${style.text} opacity-80`}>

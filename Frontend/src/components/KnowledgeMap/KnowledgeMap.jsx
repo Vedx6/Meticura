@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Brain, FileCode, Loader2, GitlabIcon as Gitlab, AlertTriangle, Shield, Users, Code2, Network } from 'lucide-react';
+import { Brain, FileCode, Loader2, GitlabIcon as Gitlab, AlertTriangle, Shield, Users, Code2, Network, Sparkles } from 'lucide-react';
 import api from '../../services/api';
+import ObsidianGraph from './ObsidianGraph';
 
 const RISK_COLORS = {
   high: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', bar: 'bg-red-500' },
@@ -138,7 +139,7 @@ const KnowledgeMap = () => {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterDev, setFilterDev] = useState('');
-  const [tab, setTab] = useState('expertise'); // 'expertise' or 'gitlab'
+  const [tab, setTab] = useState('obsidian');
   const [gitlabStats, setGitlabStats] = useState(null);
   const [gitlabLoading, setGitlabLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -218,6 +219,9 @@ const KnowledgeMap = () => {
         </h2>
         <div className="flex items-center gap-3">
           <div className="flex gap-1 bg-slate-100 rounded-lg p-0.5">
+            <button onClick={() => setTab('obsidian')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'obsidian' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+              <Sparkles className="w-3 h-3 inline mr-1" />Obsidian
+            </button>
             <button onClick={() => setTab('graph')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'graph' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
               <Network className="w-3 h-3 inline mr-1" />Graph
             </button>
@@ -239,6 +243,10 @@ const KnowledgeMap = () => {
           )}
         </div>
       </div>
+
+      {tab === 'obsidian' && (
+        <ObsidianGraph entries={entries} grouped={grouped} />
+      )}
 
       {tab === 'graph' && (
         <ExpertiseGraph entries={entries} grouped={grouped} />

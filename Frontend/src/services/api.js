@@ -18,10 +18,12 @@ api.interceptors.request.use(
   }
 );
 
+let isRedirecting = false;
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !isRedirecting) {
+      isRedirecting = true;
       localStorage.removeItem('token');
       localStorage.removeItem('user_email');
       if (window.location.pathname !== '/login') {
