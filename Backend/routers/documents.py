@@ -46,6 +46,19 @@ def _get_org_gitlab_org(org_id: Optional[str]) -> Optional[str]:
     return None
 
 
+def _get_org_gitlab_project(org_id: Optional[str]) -> Optional[str]:
+    db = get_db()
+    if not db or not org_id:
+        return None
+    try:
+        result = db.table("organizations").select("gitlab_project").eq("id", org_id).limit(1).execute()
+        if result.data:
+            return result.data[0].get("gitlab_project")
+    except Exception:
+        pass
+    return None
+
+
 @router.get("/gitlab-docs")
 async def get_gitlab_docs(
     project_id: Optional[int] = None,
@@ -81,7 +94,10 @@ async def get_gitlab_docs(
         # Org-level: fetch from first few projects
         gitlab_org = _get_org_gitlab_org(org_id)
         if gitlab_org:
-            projects = await gl.get_org_projects(gitlab_org, limit=5)
+            projects = await gl.get_org_projects(
+                gitlab_org, limit=5,
+                project=_get_org_gitlab_project(org_id),
+            )
             for proj in projects[:5]:
                 readme = await gl.get_project_readme(proj["id"])
                 if readme:

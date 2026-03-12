@@ -177,6 +177,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS gitlab_data JSONB DEFAULT '{}';
 -- Add gitlab_url (self-hosted GitLab base URL) to organizations
 ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_url TEXT;
 
+-- Add gitlab_project (specific repo name, e.g. "my-repo" or "group/my-repo")
+-- Allows token-free public project access via direct path lookup
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_project TEXT;
+
 -- Add org_id isolation to chat_history
 ALTER TABLE chat_history ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id) ON DELETE CASCADE;
 CREATE INDEX IF NOT EXISTS idx_chat_history_org ON chat_history(org_id);

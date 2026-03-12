@@ -145,7 +145,10 @@ async def get_summary_report(current_user: dict = Depends(get_current_user)):
     if gitlab_org_for_activity:
         try:
             gl_act = GitLabIntegration(base_url=org_info.get("gitlab_url"))
-            projects = await gl_act.get_org_projects(gitlab_org_for_activity, limit=3)
+            projects = await gl_act.get_org_projects(
+                gitlab_org_for_activity, limit=3,
+                project=org_info.get("gitlab_project"),
+            )
             live_events: List[Dict] = []
             for proj in projects[:3]:
                 evts = await gl_act.get_project_events(proj["id"], limit=5)

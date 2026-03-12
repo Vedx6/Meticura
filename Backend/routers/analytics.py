@@ -43,6 +43,19 @@ def _org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
     return None
 
 
+def _org_gitlab_project(org_id: Optional[str]) -> Optional[str]:
+    """Return the specific repo name/path stored on the org, or None."""
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_project").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_project"):
+                return result.data[0]["gitlab_project"]
+        except Exception:
+            pass
+    return None
+
+
 def _org_members(org_id: Optional[str]) -> List[Dict]:
     db = get_db()
     if not db or not org_id:
@@ -59,24 +72,17 @@ def _org_members(org_id: Optional[str]) -> List[Dict]:
         return []
 
 
-async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: int = 30) -> List[Dict]:
+async def _fetch_project_events(gl: GitLabIntegration, gitlab_org: str, days: int = 30,
+                                gitlab_project: Optional[str] = None) -> List[Dict]:
     """Fetch recent events for organisation projects from GitLab."""
     import httpx
 
     events: List[Dict] = []
     try:
+        projects = await gl.get_org_projects(gitlab_org, limit=20, project=gitlab_project)
+        if not projects:
+            return events
         async with httpx.AsyncClient(timeout=20.0) as client:
-            # Get org projects
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 20, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return events
-            projects = r.json()
-
-            # Get events for top 5 active projects
             for proj in projects[:5]:
                 pid = proj["id"]
                 er = await client.get(
@@ -100,6 +106,7 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
     """High-level stats: commits, MRs, active devs, files changed (last 30 days)."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
     members = _org_members(org_id)
 
     overview = {
@@ -116,22 +123,15 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
     import httpx
 
     try:
+        projects = await gl.get_org_projects(gitlab_org, limit=20, project=gitlab_project)
+        if not projects:
+            return overview
+
+        total_commits = 0
+        total_mrs = 0
+        contributors: set = set()
+
         async with httpx.AsyncClient(timeout=20.0) as client:
-            # Fetch org projects
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 20, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return overview
-            projects = r.json()
-
-            total_commits = 0
-            total_mrs = 0
-            contributors = set()
-            files_changed = set()
-
             for proj in projects[:5]:
                 pid = proj["id"]
 
@@ -156,9 +156,9 @@ async def analytics_overview(current_user: dict = Depends(get_current_user)):
                 if mr.status_code == 200:
                     total_mrs += len(mr.json())
 
-            overview["commits_30d"] = total_commits
-            overview["merge_requests_30d"] = total_mrs
-            overview["active_developers"] = len(contributors) or len(members)
+        overview["commits_30d"] = total_commits
+        overview["merge_requests_30d"] = total_mrs
+        overview["active_developers"] = len(contributors) or len(members)
     except Exception:
         pass
 
@@ -175,6 +175,7 @@ async def commit_stats(
     """Commit trend, top contributors, and hotspot files."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     result = {
         "daily_trend": [],
@@ -191,28 +192,21 @@ async def commit_stats(
 
     all_commits: List[Dict] = []
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 10, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return result
-            projects = r.json()
-
-            for proj in projects[:5]:
-                pid = proj["id"]
-                cr = await client.get(
-                    f"{gl._api_base}/projects/{pid}/repository/commits",
-                    params={"per_page": 100, "since": _days_ago_iso(days)},
-                    headers=gl._headers,
-                )
-                if cr.status_code == 200:
-                    for c in cr.json():
-                        c["_project_id"] = pid
-                        c["_project_name"] = proj.get("name", "")
-                        all_commits.append(c)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
+        if projects:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                for proj in projects[:5]:
+                    pid = proj["id"]
+                    cr = await client.get(
+                        f"{gl._api_base}/projects/{pid}/repository/commits",
+                        params={"per_page": 100, "since": _days_ago_iso(days)},
+                        headers=gl._headers,
+                    )
+                    if cr.status_code == 200:
+                        for c in cr.json():
+                            c["_project_id"] = pid
+                            c["_project_name"] = proj.get("name", "")
+                            all_commits.append(c)
     except Exception:
         pass
 
@@ -282,6 +276,7 @@ async def merge_request_stats(
     """MR trend and action breakdown."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     result = {
         "daily_trend": [],
@@ -297,25 +292,18 @@ async def merge_request_stats(
 
     all_mrs: List[Dict] = []
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 10, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return result
-            projects = r.json()
-
-            for proj in projects[:5]:
-                pid = proj["id"]
-                mr = await client.get(
-                    f"{gl._api_base}/projects/{pid}/merge_requests",
-                    params={"per_page": 100, "created_after": _days_ago_iso(days)},
-                    headers=gl._headers,
-                )
-                if mr.status_code == 200:
-                    all_mrs.extend(mr.json())
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
+        if projects:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                for proj in projects[:5]:
+                    pid = proj["id"]
+                    mr = await client.get(
+                        f"{gl._api_base}/projects/{pid}/merge_requests",
+                        params={"per_page": 100, "created_after": _days_ago_iso(days)},
+                        headers=gl._headers,
+                    )
+                    if mr.status_code == 200:
+                        all_mrs.extend(mr.json())
     except Exception:
         pass
 
@@ -354,6 +342,7 @@ async def developer_velocity(
     """Per-developer commit velocity scores."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     if not gitlab_org:
         return {"developers": []}
@@ -365,37 +354,30 @@ async def developer_velocity(
     author_mrs: Dict[str, int] = defaultdict(int)
 
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 10, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return {"developers": []}
-            projects = r.json()
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
+        if projects:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                for proj in projects[:5]:
+                    pid = proj["id"]
 
-            for proj in projects[:5]:
-                pid = proj["id"]
+                    cr = await client.get(
+                        f"{gl._api_base}/projects/{pid}/repository/commits",
+                        params={"per_page": 100, "since": _days_ago_iso(days)},
+                        headers=gl._headers,
+                    )
+                    if cr.status_code == 200:
+                        for c in cr.json():
+                            author_commits[c.get("author_name", "Unknown")] += 1
 
-                cr = await client.get(
-                    f"{gl._api_base}/projects/{pid}/repository/commits",
-                    params={"per_page": 100, "since": _days_ago_iso(days)},
-                    headers=gl._headers,
-                )
-                if cr.status_code == 200:
-                    for c in cr.json():
-                        author_commits[c.get("author_name", "Unknown")] += 1
-
-                mr = await client.get(
-                    f"{gl._api_base}/projects/{pid}/merge_requests",
-                    params={"per_page": 100, "created_after": _days_ago_iso(days)},
-                    headers=gl._headers,
-                )
-                if mr.status_code == 200:
-                    for m in mr.json():
-                        author = m.get("author", {}).get("name", "Unknown")
-                        author_mrs[author] += 1
+                    mr = await client.get(
+                        f"{gl._api_base}/projects/{pid}/merge_requests",
+                        params={"per_page": 100, "created_after": _days_ago_iso(days)},
+                        headers=gl._headers,
+                    )
+                    if mr.status_code == 200:
+                        for m in mr.json():
+                            author = m.get("author", {}).get("name", "Unknown")
+                            author_mrs[author] += 1
     except Exception:
         pass
 
@@ -426,6 +408,7 @@ async def code_churn(
     """Daily additions/deletions (code churn)."""
     org_id = get_user_org_id(current_user["email"])
     gitlab_org = _org_gitlab_org(org_id)
+    gitlab_project = _org_gitlab_project(org_id)
 
     if not gitlab_org:
         return {"daily": [], "total_added": 0, "total_deleted": 0}
@@ -436,30 +419,23 @@ async def code_churn(
     daily_churn: Dict[str, Dict[str, int]] = defaultdict(lambda: {"additions": 0, "deletions": 0})
 
     try:
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            r = await client.get(
-                f"{gl._api_base}/groups/{gitlab_org}/projects",
-                params={"per_page": 10, "order_by": "last_activity_at"},
-                headers=gl._headers,
-            )
-            if r.status_code != 200:
-                return {"daily": [], "total_added": 0, "total_deleted": 0}
-            projects = r.json()
-
-            for proj in projects[:3]:
-                pid = proj["id"]
-                cr = await client.get(
-                    f"{gl._api_base}/projects/{pid}/repository/commits",
-                    params={"per_page": 50, "since": _days_ago_iso(days), "with_stats": "true"},
-                    headers=gl._headers,
-                )
-                if cr.status_code == 200:
-                    for c in cr.json():
-                        date_str = c.get("created_at", "")[:10]
-                        stats = c.get("stats") or {}
-                        if date_str:
-                            daily_churn[date_str]["additions"] += stats.get("additions", 0)
-                            daily_churn[date_str]["deletions"] += stats.get("deletions", 0)
+        projects = await gl.get_org_projects(gitlab_org, limit=10, project=gitlab_project)
+        if projects:
+            async with httpx.AsyncClient(timeout=25.0) as client:
+                for proj in projects[:3]:
+                    pid = proj["id"]
+                    cr = await client.get(
+                        f"{gl._api_base}/projects/{pid}/repository/commits",
+                        params={"per_page": 50, "since": _days_ago_iso(days), "with_stats": "true"},
+                        headers=gl._headers,
+                    )
+                    if cr.status_code == 200:
+                        for c in cr.json():
+                            date_str = c.get("created_at", "")[:10]
+                            stats = c.get("stats") or {}
+                            if date_str:
+                                daily_churn[date_str]["additions"] += stats.get("additions", 0)
+                                daily_churn[date_str]["deletions"] += stats.get("deletions", 0)
     except Exception:
         pass
 

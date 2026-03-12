@@ -20,7 +20,7 @@ def _get_org_info(org_id: str) -> Optional[Dict[str, Any]]:
     if not db or not org_id:
         return None
     try:
-        r = db.table("organizations").select("gitlab_org").eq("id", org_id).limit(1).execute()
+        r = db.table("organizations").select("gitlab_org, gitlab_url, gitlab_project").eq("id", org_id).limit(1).execute()
         return r.data[0] if r.data else None
     except Exception:
         return None
@@ -89,13 +89,16 @@ async def sync_gitlab_data(current_user: dict = Depends(get_current_user)):
             detail="No GitLab group or member usernames configured. Set a GitLab group in your org settings.",
         )
 
-    gl = GitLabIntegration()
+    gl = GitLabIntegration(base_url=org_info.get("gitlab_url") if org_info else None)
     summary = {"commits": 0, "pipelines": 0, "merge_requests": 0, "projects": 0}
 
     # ── 1. Org-level: fetch projects from the GitLab group ───
     projects: List[Dict[str, Any]] = []
     if gitlab_org:
-        projects = await gl.get_org_projects(gitlab_org, limit=20)
+        projects = await gl.get_org_projects(
+            gitlab_org, limit=20,
+            project=org_info.get("gitlab_project") if org_info else None,
+        )
         summary["projects"] = len(projects)
 
     # ── 2. Per-project: commits + pipelines ─────────────────
@@ -231,6 +234,92 @@ async def sync_gitlab_data(current_user: dict = Depends(get_current_user)):
     }
 
 
+@router.get("/debug")
+async def gitlab_debug(current_user: dict = Depends(get_current_user)):
+    """Diagnostic endpoint — shows GitLab config and tests each API strategy."""
+    import httpx as _httpx
+    from ..core.config import settings as _settings
+    from ..services.gitlab_integration import _headers as _gl_headers
+
+    org_id = get_user_org_id(current_user["email"])
+    org_info = _get_org_info(org_id) if org_id else {}
+    gitlab_org = (org_info or {}).get("gitlab_org") or _settings.GITLAB_ORG or None
+    gitlab_url = ((org_info or {}).get("gitlab_url") or _settings.GITLAB_URL or "https://gitlab.com").rstrip("/")
+    api_base = f"{gitlab_url}/api/v4"
+    token_set = bool(_settings.GITLAB_TOKEN)
+    hdrs = _gl_headers()
+
+    result = {
+        "configured_namespace": gitlab_org,
+        "gitlab_base_url": gitlab_url,
+        "api_base": api_base,
+        "token_configured": token_set,
+        "namespace_source": "db" if (org_info or {}).get("gitlab_org") else ("env" if _settings.GITLAB_ORG else "none"),
+        "strategies": {},
+        "projects_found": 0,
+        "sample_projects": [],
+    }
+
+    if not gitlab_org:
+        result["error"] = "No GitLab namespace configured. Set it in Org Settings (gitlab_org)."
+        return result
+
+    encoded = gitlab_org.replace("/", "%2F")
+
+    async with _httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
+        # 1. Group
+        url1 = f"{api_base}/groups/{encoded}/projects"
+        r1 = await client.get(url1, params={"per_page": 5}, headers=hdrs)
+        is_auth_error = r1.status_code in (301, 302, 303, 401, 403)
+        data1 = r1.json() if (not is_auth_error and r1.headers.get("content-type", "").startswith("application/json")) else r1.text
+        result["strategies"]["1_group"] = {
+            "url": url1, "status": r1.status_code,
+            "count": len(data1) if isinstance(data1, list) else None,
+            "error": data1 if not isinstance(data1, list) else None,
+        }
+        if is_auth_error:
+            result["error"] = (
+                f"GitLab returned {r1.status_code} (redirected to sign-in). "
+                "GITLAB_TOKEN is missing or invalid. "
+                "Create one at https://gitlab.com/-/user_settings/personal_access_tokens "
+                "(scopes: read_api) and add GITLAB_TOKEN=glpat-xxxx to Backend/.env"
+            )
+            return result
+        if r1.status_code == 200 and isinstance(data1, list) and data1:
+            result["projects_found"] = len(data1)
+            result["sample_projects"] = [{"id": p["id"], "name": p["name"], "path": p.get("path_with_namespace")} for p in data1[:3]]
+            return result
+
+        # 2. User
+        url2 = f"{api_base}/users/{encoded}/projects"
+        r2 = await client.get(url2, params={"per_page": 5, "visibility": "public"}, headers=hdrs)
+        data2 = r2.json() if r2.headers.get("content-type", "").startswith("application/json") else r2.text
+        result["strategies"]["2_user"] = {
+            "url": url2, "status": r2.status_code,
+            "count": len(data2) if isinstance(data2, list) else None,
+            "error": data2 if not isinstance(data2, list) else None,
+        }
+        if r2.status_code == 200 and isinstance(data2, list) and data2:
+            result["projects_found"] = len(data2)
+            result["sample_projects"] = [{"id": p["id"], "name": p["name"], "path": p.get("path_with_namespace")} for p in data2[:3]]
+            return result
+
+        # 3. Search
+        url3 = f"{api_base}/projects"
+        r3 = await client.get(url3, params={"search": gitlab_org, "per_page": 5, "visibility": "public"}, headers=hdrs)
+        data3 = r3.json() if r3.headers.get("content-type", "").startswith("application/json") else r3.text
+        result["strategies"]["3_search"] = {
+            "url": url3, "status": r3.status_code,
+            "count": len(data3) if isinstance(data3, list) else None,
+            "error": data3 if not isinstance(data3, list) else None,
+        }
+        if r3.status_code == 200 and isinstance(data3, list) and data3:
+            result["projects_found"] = len(data3)
+            result["sample_projects"] = [{"id": p["id"], "name": p["name"], "path": p.get("path_with_namespace")} for p in data3[:3]]
+
+    return result
+
+
 @router.get("/projects")
 async def list_org_projects(current_user: dict = Depends(get_current_user)):
     """Return projects from the org's GitLab group."""
@@ -239,8 +328,11 @@ async def list_org_projects(current_user: dict = Depends(get_current_user)):
     gitlab_org = org_info.get("gitlab_org") if org_info else None
     if not gitlab_org:
         return {"projects": []}
-    gl = GitLabIntegration()
-    projects = await gl.get_org_projects(gitlab_org, limit=30)
+    gl = GitLabIntegration(base_url=org_info.get("gitlab_url") if org_info else None)
+    projects = await gl.get_org_projects(
+        gitlab_org, limit=30,
+        project=org_info.get("gitlab_project") if org_info else None,
+    )
     return {"projects": projects}
 
 
@@ -290,7 +382,8 @@ async def get_member_activity(current_user: dict = Depends(get_current_user)):
     if not members:
         return {"members": []}
 
-    gl = GitLabIntegration()
+    org_info = _get_org_info(org_id) if org_id else None
+    gl = GitLabIntegration(base_url=(org_info.get("gitlab_url") if org_info else None))
     result = []
     for member in members[:10]:
         username = member["gitlab_username"]

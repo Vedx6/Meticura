@@ -51,6 +51,7 @@ const OnboardingPage = () => {
   // gitlab group update state (connect-gitlab step)
   const [gitlabOrgInput, setGitlabOrgInput] = useState('');
   const [gitlabUrlInput, setGitlabUrlInput] = useState('');
+  const [gitlabProjectInput, setGitlabProjectInput] = useState('');
   const [gitlabSaved, setGitlabSaved]       = useState(false);
 
   const [members, setMembers]   = useState([]);
@@ -124,6 +125,7 @@ const OnboardingPage = () => {
       await api.patch('/api/v1/org/gitlab-group', {
         gitlab_org: val,
         gitlab_url: gitlabUrlInput.trim() || null,
+        gitlab_project: gitlabProjectInput.trim() || null,
       });
       if (val !== gitlabOrg) setGitlabOrg(val);
       setGitlabSaved(true);
@@ -373,6 +375,23 @@ const OnboardingPage = () => {
                 </div>
                 <p className="text-xs text-slate-400 mt-1.5">
                   Found in your GitLab URL: <span className="font-mono">gitlab.com/<strong>your-group</strong>/project</span>
+                </p>
+              </div>
+
+              {/* GitLab instance URL (self-hosted) */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Specific Repository <span className="text-slate-400 font-normal ml-1 text-xs">— optional, for single-repo or public repos without a token</span>
+                </label>
+                <input
+                  type="text"
+                  value={gitlabProjectInput}
+                  onChange={(e) => setGitlabProjectInput(e.target.value)}
+                  placeholder="e.g., my-app  or  my-group/my-app"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <p className="text-xs text-slate-400 mt-1.5">
+                  If you only want to track one repo, enter its name here. Public repos work without a GitLab token.
                 </p>
               </div>
 

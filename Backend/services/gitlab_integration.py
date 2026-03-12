@@ -3,12 +3,15 @@ for an organization's projects and team members by their gitlab_username."""
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import httpx
 
 from ..core.config import settings
+
+_log = logging.getLogger("gitlab")
 
 # Supports self-hosted GitLab via GITLAB_URL env var
 GITLAB_API = f"{settings.GITLAB_URL.rstrip('/')}/api/v4"
@@ -71,6 +74,8 @@ class GitLabIntegration:
             self._headers["PRIVATE-TOKEN"] = token
         # Allow per-instance override (from org.gitlab_url), otherwise use module-level default
         self._api_base = f"{base_url.rstrip('/')}/api/v4" if base_url else GITLAB_API
+        _log.info("GitLabIntegration init: api_base=%s token=%s",
+                  self._api_base, "set" if self._headers.get("PRIVATE-TOKEN") else "NOT SET")
 
     # ── User / Member ────────────────────────────────────────
 
@@ -309,48 +314,127 @@ class GitLabIntegration:
 
     # ── Org-level: Fetch projects for a GitLab namespace ─────
 
-    async def get_org_projects(self, namespace: str, limit: int = 20) -> List[Dict[str, Any]]:
-        """Fetch projects belonging to a GitLab group/namespace."""
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            # Try as group first
-            encoded = namespace.replace("/", "%2F")
+    async def get_org_projects(self, namespace: str, limit: int = 20,
+                               project: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetch projects belonging to a GitLab group/namespace.
+
+        Works without a token for PUBLIC projects when `project` is given.
+
+        Strategies (in order):
+          0. Direct project path — if `project` is provided or `namespace` contains '/':
+             GET /projects/{encoded_full_path}   (single public project, no token needed)
+          1. GET /groups/{namespace}/projects     (group namespace)
+          2. GET /users/{namespace}/projects      (personal namespace)
+          3. GET /projects?search={namespace}     (search fallback)
+        """
+        def _shape(p: dict) -> dict:
+            return {
+                "id": p["id"],
+                "name": p["name"],
+                "full_path": p.get("path_with_namespace"),
+                "description": p.get("description"),
+                "web_url": p.get("web_url"),
+                "last_activity_at": p.get("last_activity_at"),
+                "star_count": p.get("star_count", 0),
+            }
+
+        # 302 → sign_in redirect means no token or token invalid — fail fast with clear message
+        def _is_auth_redirect(resp: httpx.Response) -> bool:
+            return resp.status_code in (301, 302, 303) or resp.status_code == 401
+
+        # Strategy 0: direct project path (works for public repos without token)
+        # Build candidate full paths to try directly
+        direct_paths: list[str] = []
+        if project:
+            proj = project.strip().strip("/")
+            direct_paths.append(proj if "/" in proj else f"{namespace}/{proj}")
+        if "/" in namespace:
+            direct_paths.append(namespace)
+
+        if direct_paths:
+            async with httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as direct_client:
+                for full_path in direct_paths:
+                    encoded_path = full_path.replace("/", "%2F")
+                    url0 = f"{self._api_base}/projects/{encoded_path}"
+                    _log.info("GitLab [0] DIRECT url=%s", url0)
+                    r0 = await direct_client.get(url0, headers=self._headers)
+                    _log.info("GitLab [0] DIRECT status=%s body_preview=%.200s", r0.status_code, r0.text)
+                    if r0.status_code == 200:
+                        p = r0.json()
+                        _log.info("GitLab [0] DIRECT found project id=%s name=%s", p.get("id"), p.get("name"))
+                        return [_shape(p)]
+
+        # Normalise namespace for strategies 1-3: strip any repo suffix
+        real_ns = namespace.split("/")[0] if "/" in namespace else namespace
+        encoded = real_ns.replace("/", "%2F")
+
+        async with httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as client:
+            # ── 1. Group namespace ──────────────────────────
+            group_url = f"{self._api_base}/groups/{encoded}/projects"
+            _log.info("GitLab [1/3] GROUP url=%s", group_url)
             r = await client.get(
-                f"{self._api_base}/groups/{encoded}/projects",
-                params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc"},
+                group_url,
+                params={"per_page": limit, "order_by": "last_activity_at", "sort": "desc",
+                        "include_subgroups": "true"},
                 headers=self._headers,
             )
-            if r.status_code == 200:
-                return [
-                    {
-                        "id": p["id"],
-                        "name": p["name"],
-                        "full_path": p.get("path_with_namespace"),
-                        "description": p.get("description"),
-                        "web_url": p.get("web_url"),
-                        "last_activity_at": p.get("last_activity_at"),
-                        "star_count": p.get("star_count", 0),
-                    }
-                    for p in r.json()
-                ]
-            # Fallback: try as user
+            _log.info("GitLab [1/3] GROUP status=%s body_preview=%.200s", r.status_code, r.text)
+            if _is_auth_redirect(r):
+                _log.error(
+                    "GitLab auth error (status=%s) for namespace=%s — "
+                    "GITLAB_TOKEN is missing or invalid. "
+                    "Create a token at https://gitlab.com/-/user_settings/personal_access_tokens "
+                    "(scopes: read_api) and set GITLAB_TOKEN in Backend/.env",
+                    r.status_code, namespace,
+                )
+                return []
+            if r.status_code == 200 and r.json():
+                return [_shape(p) for p in r.json()]
+
+            # ── 2. User namespace ───────────────────────────
+            user_url = f"{self._api_base}/users/{encoded}/projects"
+            _log.info("GitLab [2/3] USER url=%s", user_url)
             r2 = await client.get(
-                f"{self._api_base}/users/{encoded}/projects",
-                params={"per_page": limit, "order_by": "updated_at"},
+                user_url,
+                params={"per_page": limit, "order_by": "updated_at",
+                        "visibility": "public"},
                 headers=self._headers,
             )
-            if r2.status_code == 200:
-                return [
-                    {
-                        "id": p["id"],
-                        "name": p["name"],
-                        "full_path": p.get("path_with_namespace"),
-                        "description": p.get("description"),
-                        "web_url": p.get("web_url"),
-                        "last_activity_at": p.get("last_activity_at"),
-                        "star_count": p.get("star_count", 0),
-                    }
-                    for p in r2.json()
+            _log.info("GitLab [2/3] USER status=%s body_preview=%.200s", r2.status_code, r2.text)
+            if r2.status_code == 200 and r2.json():
+                return [_shape(p) for p in r2.json()]
+
+            # ── 3. Search fallback ──────────────────────────
+            search_url = f"{self._api_base}/projects"
+            _log.info("GitLab [3/3] SEARCH url=%s namespace=%s", search_url, namespace)
+            r3 = await client.get(
+                search_url,
+                params={"search": namespace, "per_page": limit,
+                        "order_by": "last_activity_at", "visibility": "public"},
+                headers=self._headers,
+            )
+            _log.info("GitLab [3/3] SEARCH status=%s body_preview=%.200s", r3.status_code, r3.text)
+            if r3.status_code == 200 and r3.json():
+                # Filter to only projects whose namespace matches
+                matches = [
+                    _shape(p) for p in r3.json()
+                    if (p.get("namespace", {}).get("path", "").lower() == namespace.lower()
+                        or p.get("namespace", {}).get("name", "").lower() == namespace.lower())
                 ]
+                if matches:
+                    _log.info("GitLab [3/3] SEARCH matched %d projects for namespace=%s", len(matches), namespace)
+                    return matches
+                # If nothing matched the exact namespace, return all results as best-effort
+                _log.info("GitLab [3/3] SEARCH no exact namespace match; returning %d search results", len(r3.json()))
+                return [_shape(p) for p in r3.json()]
+
+            _log.warning(
+                "GitLab get_org_projects: all 3 strategies failed for namespace=%s "
+                "(group=%s user=%s search=%s). "
+                "Check: 1) GITLAB_TOKEN is set for private/internal repos, "
+                "2) namespace is spelled correctly, 3) GITLAB_URL points to the right instance.",
+                namespace, r.status_code, r2.status_code, r3.status_code,
+            )
         return []
 
     # ── Team-level aggregation ───────────────────────────────

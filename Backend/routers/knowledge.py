@@ -79,6 +79,18 @@ def _get_org_gitlab_url(org_id: Optional[str]) -> Optional[str]:
     return None
 
 
+def _get_org_gitlab_project(org_id: Optional[str]) -> Optional[str]:
+    db = get_db()
+    if db and org_id:
+        try:
+            result = db.table("organizations").select("gitlab_project").eq("id", org_id).limit(1).execute()
+            if result.data and result.data[0].get("gitlab_project"):
+                return result.data[0]["gitlab_project"]
+        except Exception:
+            pass
+    return None
+
+
 async def _sync_knowledge_from_gitlab(org_id: Optional[str]) -> List[dict]:
     """Fetch contributor data from GitLab, upsert into knowledge_map, and return entries."""
     gitlab_org = _get_org_gitlab_org(org_id)
@@ -90,7 +102,9 @@ async def _sync_knowledge_from_gitlab(org_id: Optional[str]) -> List[dict]:
     entries: List[dict] = []
 
     try:
-        projects = await gl.get_org_projects(gitlab_org, limit=5)
+        projects = await gl.get_org_projects(
+            gitlab_org, limit=5, project=_get_org_gitlab_project(org_id),
+        )
         for proj in projects[:5]:
             contributors = await gl.get_project_contributors(proj["id"])
             for c in contributors[:20]:
@@ -151,7 +165,9 @@ async def get_gitlab_knowledge(current_user: dict = Depends(get_current_user)):
     project_stats = []
     gitlab_org = _get_org_gitlab_org(org_id)
     if gitlab_org:
-        projects = await gl.get_org_projects(gitlab_org, limit=5)
+        projects = await gl.get_org_projects(
+            gitlab_org, limit=5, project=_get_org_gitlab_project(org_id),
+        )
         for proj in projects[:5]:
             contributors = await gl.get_project_contributors(proj["id"])
             languages = await gl.get_project_languages(proj["id"])

@@ -48,7 +48,7 @@ def _get_db():
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.get("/forecast/{project_id}")
+@router.get("/forecast/{project_id:path}")
 async def get_failure_forecast(
     project_id: str,
     ref: str = Query("main", description="Branch / ref to forecast"),
@@ -98,7 +98,7 @@ async def analyze_project(
     return result
 
 
-@router.post("/train/{project_id}")
+@router.post("/train/{project_id:path}")
 async def retrain_model(
     project_id: str,
     req: Optional[TrainRequest] = None,
@@ -129,7 +129,7 @@ async def retrain_model(
     return {"status": "trained", "project_id": project_id, **metrics}
 
 
-@router.get("/history/{project_id}")
+@router.get("/history/{project_id:path}")
 async def get_pipeline_history(
     project_id: str,
     ref: Optional[str] = Query(None, description="Filter by branch/ref"),
@@ -251,7 +251,8 @@ async def model_status(
         with open(_CICD_MODEL_PATH, "rb") as fh:
             artifact = pickle.load(fh)
         feature_cols = artifact.get("feature_cols", [])
-        model_name = type(artifact.get("model")).__name__
+        data_source  = artifact.get("data_source", "live_gitlab")
+        model_label  = "Ensemble (general)" if data_source == "synthetic_baseline" else "Ensemble"
     except Exception:
         return {
             "trained": False,
@@ -260,7 +261,8 @@ async def model_status(
 
     return {
         "trained": True,
-        "model_type": model_name,
+        "model_type": model_label,
+        "data_source": data_source,
         "feature_columns": feature_cols,
         "model_path": str(_CICD_MODEL_PATH),
         "scaler_trained": scaler_exists,
