@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Brain, FileCode, Loader2, GitlabIcon as Gitlab, AlertTriangle, Shield, Users, Code2 } from 'lucide-react';
+import { Brain, FileCode, Loader2, GitlabIcon as Gitlab, AlertTriangle, Shield, Users, Code2, Network } from 'lucide-react';
 import api from '../../services/api';
 
 const RISK_COLORS = {
@@ -7,6 +7,132 @@ const RISK_COLORS = {
   medium: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', bar: 'bg-amber-500' },
   low: { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', bar: 'bg-emerald-500' },
 };
+
+const DEV_PALETTE = ['#6366f1','#f59e0b','#10b981','#ef4444','#8b5cf6','#0ea5e9','#ec4899','#14b8a6','#f97316','#84cc16'];
+
+function ExpertiseGraph({ entries, grouped }) {
+  const [hovered, setHovered] = useState(null);
+  const devList = Object.keys(grouped);
+
+  if (devList.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
+        No expertise data to render. Sync from GitLab to populate the graph.
+      </div>
+    );
+  }
+
+  const W = 820, H = 560;
+  const cx = W / 2, cy = H / 2 + 10;
+  const devR = Math.max(90, Math.min(160, devList.length * 28));
+  const fileR = devR + 160;
+
+  const topEntries = devList.flatMap(dev =>
+    (grouped[dev] || [])
+      .filter(f => (f.expertise_score || 0) > 0)
+      .sort((a, b) => b.expertise_score - a.expertise_score)
+      .slice(0, 6)
+      .map(f => ({ ...f, developer: dev }))
+  );
+  const uniqueFiles = [...new Set(topEntries.map(e => e.file_path))].slice(0, 40);
+
+  const devPositions = devList.map((dev, i) => {
+    const angle = (i / devList.length) * 2 * Math.PI - Math.PI / 2;
+    return { id: dev, x: cx + devR * Math.cos(angle), y: cy + devR * Math.sin(angle), color: DEV_PALETTE[i % DEV_PALETTE.length] };
+  });
+  const filePositions = uniqueFiles.map((file, i) => {
+    const angle = (i / uniqueFiles.length) * 2 * Math.PI - Math.PI / 2;
+    return { id: file, x: cx + fileR * Math.cos(angle), y: cy + fileR * Math.sin(angle) };
+  });
+  const devMap = Object.fromEntries(devPositions.map(d => [d.id, d]));
+  const fileMap = Object.fromEntries(filePositions.map(f => [f.id, f]));
+  const edges = topEntries
+    .filter(e => uniqueFiles.includes(e.file_path))
+    .map(e => ({ ...e, from: devMap[e.developer], to: fileMap[e.file_path] }))
+    .filter(e => e.from && e.to);
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-slate-800 text-sm">Developer — File Expertise Graph</h3>
+          <p className="text-xs text-slate-400 mt-0.5">Hover a node to highlight its connections. Edge thickness reflects expertise score.</p>
+        </div>
+        <div className="flex items-center gap-4 text-xs text-slate-400">
+          <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-indigo-500" />Developer</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded bg-slate-200 border border-slate-300" />File</span>
+        </div>
+      </div>
+      <div className="bg-slate-50" style={{ lineHeight: 0 }}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: '480px', display: 'block' }}>
+          {/* Ring guides */}
+          <circle cx={cx} cy={cy} r={fileR} fill="none" stroke="#e2e8f0" strokeWidth="0.5" strokeDasharray="5 4" />
+          <circle cx={cx} cy={cy} r={devR} fill="none" stroke="#e2e8f0" strokeWidth="0.5" strokeDasharray="5 4" />
+
+          {/* Edges */}
+          {edges.map((e, i) => {
+            const isActive = hovered === e.developer || hovered === e.file_path;
+            const color = devMap[e.developer]?.color || '#6366f1';
+            return (
+              <line key={i}
+                x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y}
+                stroke={isActive ? color : '#94a3b8'}
+                strokeWidth={isActive ? Math.max(1.5, (e.expertise_score || 0) * 5) : Math.max(0.5, (e.expertise_score || 0) * 1.5)}
+                opacity={hovered !== null ? (isActive ? 0.85 : 0.06) : 0.3}
+              />
+            );
+          })}
+
+          {/* File nodes */}
+          {filePositions.map(({ id, x, y }) => {
+            const label = id.split('/').pop().slice(0, 16);
+            const isActive = hovered === id;
+            return (
+              <g key={id} transform={`translate(${x},${y})`}
+                onMouseEnter={() => setHovered(id)}
+                onMouseLeave={() => setHovered(null)}>
+                <rect x="-26" y="-9" width="52" height="18" rx="4"
+                  fill={isActive ? '#e0e7ff' : '#f1f5f9'}
+                  stroke={isActive ? '#6366f1' : '#cbd5e1'}
+                  strokeWidth={isActive ? 1.5 : 1} />
+                <text fontSize="5.5" textAnchor="middle" dy="2.5"
+                  fill={isActive ? '#4338ca' : '#64748b'}
+                  style={{ fontFamily: 'monospace' }}>
+                  {label}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Developer nodes */}
+          {devPositions.map(({ id, x, y, color }) => {
+            const isActive = hovered === id;
+            const shortName = id.split(/[\s@._-]/)[0].slice(0, 12);
+            return (
+              <g key={id} transform={`translate(${x},${y})`}
+                onMouseEnter={() => setHovered(id)}
+                onMouseLeave={() => setHovered(null)}
+                style={{ cursor: 'pointer' }}>
+                {isActive && <circle r={30} fill={color} opacity={0.18} />}
+                <circle r={22} fill={color} stroke="white" strokeWidth="3" />
+                <text fontSize="12" textAnchor="middle" dy="4.5" fill="white" fontWeight="bold">
+                  {id[0].toUpperCase()}
+                </text>
+                <text fontSize="7" textAnchor="middle" dy="36" fill="#334155" fontWeight="600">
+                  {shortName}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Center label */}
+          <text x={cx} y={cy - 8} textAnchor="middle" fontSize="9" fill="#cbd5e1">{devList.length} developers</text>
+          <text x={cx} y={cy + 8} textAnchor="middle" fontSize="9" fill="#cbd5e1">{uniqueFiles.length} files tracked</text>
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 const KnowledgeMap = () => {
   const [entries, setEntries] = useState([]);
@@ -92,6 +218,9 @@ const KnowledgeMap = () => {
         </h2>
         <div className="flex items-center gap-3">
           <div className="flex gap-1 bg-slate-100 rounded-lg p-0.5">
+            <button onClick={() => setTab('graph')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'graph' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+              <Network className="w-3 h-3 inline mr-1" />Graph
+            </button>
             <button onClick={() => setTab('expertise')} className={`text-xs px-3 py-1.5 rounded-md font-medium transition-colors ${tab === 'expertise' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
               <FileCode className="w-3 h-3 inline mr-1" />Expertise
             </button>
@@ -111,7 +240,11 @@ const KnowledgeMap = () => {
         </div>
       </div>
 
-      {tab === 'expertise' ? (
+      {tab === 'graph' && (
+        <ExpertiseGraph entries={entries} grouped={grouped} />
+      )}
+
+      {tab === 'expertise' && (
         <>
           {Object.keys(grouped).length === 0 && (
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center space-y-3">
@@ -152,50 +285,62 @@ const KnowledgeMap = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
-                    {files.slice(0, 10).map((file, index) => (
-                      <tr key={`${developer}-${index}`} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-3">
-                          <div className="flex items-center gap-2 text-sm text-slate-700">
-                            <FileCode className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                            <span className="truncate max-w-[250px]">{file.file_path}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-3 text-sm text-slate-600">{file.commit_count}</td>
-                        <td className="px-6 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-20 bg-slate-100 rounded-full h-2">
-                              <div
-                                className="bg-indigo-500 rounded-full h-2"
-                                style={{ width: `${Math.min((file.expertise_score || 0) * 100, 100)}%` }}
-                              />
+                    {files.slice(0, 10).map((file, index) => {
+                      const score = file.expertise_score || 0;
+                      return (
+                        <tr key={`${developer}-${index}`} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-6 py-3">
+                            <div className="flex items-center gap-2 text-sm text-slate-700">
+                              <FileCode className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                              <span className="truncate max-w-[250px]">{file.file_path}</span>
                             </div>
-                            <span className="text-xs text-slate-500">
-                              {((file.expertise_score || 0) * 100).toFixed(0)}%
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-3">
-                          <div className="flex gap-1 flex-wrap">
-                            {(file.tech_stack || []).map((stackName, stackIndex) => (
-                              <span
-                                key={`${developer}-${index}-${stackIndex}`}
-                                className="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 text-[9px] font-bold rounded"
-                              >
-                                {stackName}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="px-6 py-3 text-sm text-slate-600">
+                            {file.commit_count || <span className="text-slate-300">—</span>}
+                          </td>
+                          <td className="px-6 py-3">
+                            {score > 0 ? (
+                              <div className="flex items-center gap-2">
+                                <div className="w-20 bg-slate-100 rounded-full h-2">
+                                  <div
+                                    className="bg-indigo-500 rounded-full h-2"
+                                    style={{ width: `${Math.min(score * 100, 100)}%` }}
+                                  />
+                                </div>
+                                <span className="text-xs text-slate-500">{(score * 100).toFixed(0)}%</span>
+                              </div>
+                            ) : (
+                              <span className="text-slate-300 text-xs">—</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-3">
+                            {(file.tech_stack || []).length > 0 ? (
+                              <div className="flex gap-1 flex-wrap">
+                                {file.tech_stack.map((stackName, stackIndex) => (
+                                  <span
+                                    key={`${developer}-${index}-${stackIndex}`}
+                                    className="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 text-[9px] font-bold rounded"
+                                  >
+                                    {stackName}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-slate-300 text-xs">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             );
           })}
         </>
-      ) : (
-        /* GitLab Risk Profiles Tab */
+      )}
+
+      {tab === 'gitlab' && (
         gitlabLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-orange-500" />

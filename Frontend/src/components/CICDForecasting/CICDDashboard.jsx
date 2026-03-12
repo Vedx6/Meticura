@@ -355,9 +355,9 @@ export default function CICDDashboard() {
                       <code className="bg-white/60 px-1 rounded text-xs">{forecast.ref}</code> will fail.
                     </p>
                     <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
-                      <span>📦 {forecast.project_name || forecast.project_id}</span>
-                      <span>🔁 {forecast.pipelines_in_history} past pipelines analysed</span>
-                      <span>📝 {forecast.commits_analyzed} commits scanned</span>
+                      <span className="inline-flex items-center gap-1"><Package className="w-3 h-3" />{forecast.project_name || forecast.project_id}</span>
+                      <span className="inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" />{forecast.pipelines_in_history ?? '—'} pipelines analysed</span>
+                      <span className="inline-flex items-center gap-1"><FileCode2 className="w-3 h-3" />{forecast.commits_analyzed ?? '—'} commits scanned</span>
                       {forecast.last_pipeline_status && (
                         <span>Last build: <b className="capitalize">{forecast.last_pipeline_status}</b></span>
                       )}
