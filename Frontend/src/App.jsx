@@ -23,6 +23,7 @@ import ThreatModeling from './components/ThreatModeling/ThreatModeling';
 import CICDDashboard from './components/CICDForecasting/CICDDashboard';
 import TicketsView from './components/Tickets/TicketsView';
 import TeamChat from './components/TeamChat/TeamChat';
+import PRAnalysis from './components/PRAnalysis/PRAnalysis';
 
 function App() {
   return (
@@ -68,6 +69,7 @@ function App() {
             <Route path="cicd" element={<CICDDashboard />} />
             <Route path="tickets" element={<TicketsView />} />
             <Route path="team-chat" element={<TeamChat />} />
+            <Route path="pr-analysis" element={<PRAnalysis />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

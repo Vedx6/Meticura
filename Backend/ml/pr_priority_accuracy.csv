@@ -1,0 +1,5 @@
+Model,CV_MAE,CV_R2
+GradientBoosting,0.0024,0.9898
+RandomForest,0.0078,0.9551
+XGBoost,0.0026,0.9883
+StackedEnsemble,0.0026,0.9877

@@ -20,6 +20,7 @@ import {
   Workflow,
   Ticket,
   MessageSquare,
+  GitPullRequest,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { to: '/cicd', label: 'CI/CD Forecast', icon: Workflow },
   { to: '/tickets', label: 'Tickets', icon: Ticket },
   { to: '/team-chat', label: 'Team Chat', icon: MessageSquare },
+  { to: '/pr-analysis', label: 'PR Analysis', icon: GitPullRequest },
 ];
 
 const RISK_ICONS = {
