@@ -106,140 +106,125 @@ async def bootstrap_cicd_model():
         logging.getLogger("cicd").warning("CI/CD model bootstrap failed: %s", _exc)
 
 
+def _run_migrations_sync(statements: list[str]) -> None:
+    """Execute DDL statements directly via psycopg2 using DATABASE_URL."""
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        return
+    try:
+        import psycopg2
+        conn = psycopg2.connect(db_url)
+        conn.autocommit = True
+        cur = conn.cursor()
+        for sql in statements:
+            try:
+                cur.execute(sql)
+            except Exception as e:
+                logging.getLogger("migrations").debug("Migration statement skipped: %s", e)
+        cur.close()
+        conn.close()
+    except Exception as e:
+        logging.getLogger("migrations").debug("Migrations skipped: %s", e)
+
+
 @app.on_event("startup")
 async def apply_migrations():
-    """Apply lightweight schema migrations on startup."""
-    try:
-        from .services.db_manager import get_db
-        db = get_db()
-        if db:
-            # Ensure deadline column exists on tasks table
-            db.rpc("exec_sql", {"sql": "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;"}).execute()
-    except Exception:
-        pass  # RPC not available or already applied — safe to ignore
-
-    try:
-        from .services.db_manager import get_db
-        db = get_db()
-        if db:
-            db.rpc("exec_sql", {"sql": "ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_url TEXT;"}).execute()
-    except Exception:
-        pass  # Column already exists or RPC unavailable
-
-    try:
-        from .services.db_manager import get_db
-        db = get_db()
-        if db:
-            db.rpc("exec_sql", {"sql": """
-                ALTER TABLE chat_history ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id) ON DELETE CASCADE;
-            """}).execute()
-    except Exception:
-        pass
-
-    try:
-        from .services.db_manager import get_db
-        db = get_db()
-        if db:
-            db.rpc("exec_sql", {"sql": """
-                CREATE TABLE IF NOT EXISTS tickets (
-                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                    org_id UUID REFERENCES organizations(id),
-                    title TEXT NOT NULL,
-                    description TEXT,
-                    category TEXT DEFAULT 'complaint',
-                    priority TEXT DEFAULT 'medium',
-                    status TEXT DEFAULT 'open',
-                    submitted_by TEXT NOT NULL,
-                    assigned_to TEXT,
-                    created_at TIMESTAMPTZ DEFAULT NOW(),
-                    updated_at TIMESTAMPTZ DEFAULT NOW()
-                );
-            """}).execute()
-    except Exception:
-        pass
-
-    # PR Analysis tables
-    try:
-        from .services.db_manager import get_db
-        db = get_db()
-        if db:
-            db.rpc("exec_sql", {"sql": """
-                CREATE TABLE IF NOT EXISTS pr_priority_scores (
-                    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-                    pr_number INTEGER NOT NULL,
-                    pr_title TEXT,
-                    pr_url TEXT,
-                    repository TEXT NOT NULL,
-                    project_id INTEGER,
-                    author TEXT,
-                    reviewers JSONB DEFAULT '[]',
-                    priority_score FLOAT NOT NULL,
-                    priority_badge TEXT NOT NULL CHECK (priority_badge IN ('URGENT', 'REVIEW SOON', 'NORMAL')),
-                    risk_score FLOAT,
-                    risk_level TEXT CHECK (risk_level IN ('HIGH', 'MEDIUM', 'LOW')),
-                    ml_priority_probability FLOAT,
-                    files_changed INTEGER DEFAULT 0,
-                    lines_added INTEGER DEFAULT 0,
-                    lines_deleted INTEGER DEFAULT 0,
-                    dependencies_changed BOOLEAN DEFAULT FALSE,
-                    has_tests BOOLEAN DEFAULT FALSE,
-                    reviewer_count INTEGER DEFAULT 0,
-                    hours_open FLOAT DEFAULT 0,
-                    author_experience FLOAT DEFAULT 0.5,
-                    review_comments INTEGER DEFAULT 0,
-                    target_branch TEXT,
-                    labels JSONB DEFAULT '[]',
-                    breakdown JSONB DEFAULT '{}',
-                    reasons JSONB DEFAULT '[]',
-                    reallocation_suggested BOOLEAN DEFAULT FALSE,
-                    reallocation_type TEXT,
-                    reallocation_details JSONB DEFAULT '{}',
-                    scored_at TIMESTAMPTZ DEFAULT NOW(),
-                    org_id UUID,
-                    is_open BOOLEAN DEFAULT TRUE,
-                    merged_at TIMESTAMPTZ,
-                    created_at TIMESTAMPTZ DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_pr_priority_org ON pr_priority_scores(org_id);
-                CREATE INDEX IF NOT EXISTS idx_pr_priority_repo ON pr_priority_scores(repository);
-                CREATE INDEX IF NOT EXISTS idx_pr_priority_score ON pr_priority_scores(priority_score DESC);
-                CREATE INDEX IF NOT EXISTS idx_pr_priority_open ON pr_priority_scores(is_open) WHERE is_open = TRUE;
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_pr_priority_unique_pr ON pr_priority_scores(pr_number, repository, org_id) WHERE is_open = TRUE;
-            """}).execute()
-            db.rpc("exec_sql", {"sql": """
-                CREATE TABLE IF NOT EXISTS pr_reallocation_log (
-                    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-                    pr_number INTEGER NOT NULL,
-                    repository TEXT NOT NULL,
-                    reallocation_type TEXT NOT NULL,
-                    current_assignee TEXT,
-                    suggested_assignee TEXT,
-                    reason TEXT,
-                    ai_explanation TEXT,
-                    confidence FLOAT,
-                    was_accepted BOOLEAN,
-                    org_id UUID,
-                    created_at TIMESTAMPTZ DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_pr_realloc_org ON pr_reallocation_log(org_id);
-                CREATE INDEX IF NOT EXISTS idx_pr_realloc_pending ON pr_reallocation_log(was_accepted) WHERE was_accepted IS NULL;
-            """}).execute()
-            db.rpc("exec_sql", {"sql": """
-                CREATE TABLE IF NOT EXISTS pr_priority_model_meta (
-                    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-                    model_version TEXT NOT NULL,
-                    accuracy FLOAT,
-                    f1_score FLOAT,
-                    auc_score FLOAT,
-                    training_samples INTEGER,
-                    feature_columns JSONB,
-                    trained_at TIMESTAMPTZ DEFAULT NOW(),
-                    model_path TEXT,
-                    is_active BOOLEAN DEFAULT TRUE
-                );
-            """}).execute()
-    except Exception:
-        pass
+    """Apply lightweight schema migrations on startup via direct DB connection."""
+    _run_migrations_sync([
+        "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;",
+        "ALTER TABLE organizations ADD COLUMN IF NOT EXISTS gitlab_url TEXT;",
+        "ALTER TABLE chat_history ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES organizations(id) ON DELETE CASCADE;",
+        """
+        CREATE TABLE IF NOT EXISTS tickets (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            org_id UUID REFERENCES organizations(id),
+            title TEXT NOT NULL,
+            description TEXT,
+            category TEXT DEFAULT 'complaint',
+            priority TEXT DEFAULT 'medium',
+            status TEXT DEFAULT 'open',
+            submitted_by TEXT NOT NULL,
+            assigned_to TEXT,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS pr_priority_scores (
+            id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+            pr_number INTEGER NOT NULL,
+            pr_title TEXT,
+            pr_url TEXT,
+            repository TEXT NOT NULL,
+            project_id INTEGER,
+            author TEXT,
+            reviewers JSONB DEFAULT '[]',
+            priority_score FLOAT NOT NULL,
+            priority_badge TEXT NOT NULL CHECK (priority_badge IN ('URGENT', 'REVIEW SOON', 'NORMAL')),
+            risk_score FLOAT,
+            risk_level TEXT CHECK (risk_level IN ('HIGH', 'MEDIUM', 'LOW')),
+            ml_priority_probability FLOAT,
+            files_changed INTEGER DEFAULT 0,
+            lines_added INTEGER DEFAULT 0,
+            lines_deleted INTEGER DEFAULT 0,
+            dependencies_changed BOOLEAN DEFAULT FALSE,
+            has_tests BOOLEAN DEFAULT FALSE,
+            reviewer_count INTEGER DEFAULT 0,
+            hours_open FLOAT DEFAULT 0,
+            author_experience FLOAT DEFAULT 0.5,
+            review_comments INTEGER DEFAULT 0,
+            target_branch TEXT,
+            labels JSONB DEFAULT '[]',
+            breakdown JSONB DEFAULT '{}',
+            reasons JSONB DEFAULT '[]',
+            reallocation_suggested BOOLEAN DEFAULT FALSE,
+            reallocation_type TEXT,
+            reallocation_details JSONB DEFAULT '{}',
+            scored_at TIMESTAMPTZ DEFAULT NOW(),
+            org_id UUID,
+            is_open BOOLEAN DEFAULT TRUE,
+            merged_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_pr_priority_org ON pr_priority_scores(org_id);",
+        "CREATE INDEX IF NOT EXISTS idx_pr_priority_repo ON pr_priority_scores(repository);",
+        "CREATE INDEX IF NOT EXISTS idx_pr_priority_score ON pr_priority_scores(priority_score DESC);",
+        "CREATE INDEX IF NOT EXISTS idx_pr_priority_open ON pr_priority_scores(is_open) WHERE is_open = TRUE;",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_pr_priority_unique_pr ON pr_priority_scores(pr_number, repository, org_id) WHERE is_open = TRUE;",
+        """
+        CREATE TABLE IF NOT EXISTS pr_reallocation_log (
+            id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+            pr_number INTEGER NOT NULL,
+            repository TEXT NOT NULL,
+            reallocation_type TEXT NOT NULL,
+            current_assignee TEXT,
+            suggested_assignee TEXT,
+            reason TEXT,
+            ai_explanation TEXT,
+            confidence FLOAT,
+            was_accepted BOOLEAN,
+            org_id UUID,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_pr_realloc_org ON pr_reallocation_log(org_id);",
+        "CREATE INDEX IF NOT EXISTS idx_pr_realloc_pending ON pr_reallocation_log(was_accepted) WHERE was_accepted IS NULL;",
+        """
+        CREATE TABLE IF NOT EXISTS pr_priority_model_meta (
+            id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+            model_version TEXT NOT NULL,
+            accuracy FLOAT,
+            f1_score FLOAT,
+            auc_score FLOAT,
+            training_samples INTEGER,
+            feature_columns JSONB,
+            trained_at TIMESTAMPTZ DEFAULT NOW(),
+            model_path TEXT,
+            is_active BOOLEAN DEFAULT TRUE
+        );
+        """,
+    ])
 
 
 @app.get("/")
